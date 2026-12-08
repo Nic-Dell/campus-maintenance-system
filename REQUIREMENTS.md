@@ -25,14 +25,14 @@ UniFix is a campus maintenance system for reporting, tracking, and triaging repa
 
 | ID | Requirement |
 | --- | --- |
-| FR-01 | Visitors can create student, faculty, or technical-team accounts using a unique campus ID, a unique validated email address, and a password stored as a bcrypt hash. Technical-team registration must select one or more valid maintenance categories. Public registration must not grant administrator roles. |
+| FR-01 | Visitors can create student and faculty accounts using an @my.edu.ph email address, or technical-team accounts using an @gmail.com email address, with a unique campus ID and password stored as a bcrypt hash. Technical-team registration must select one or more valid maintenance categories. Public registration must not grant administrator roles. |
 | FR-02 | Student and faculty accounts are Accepted immediately after successful registration. Technical-team accounts remain Pending until an administrator marks them Verifying, Accepted, or Rejected. Only Accepted accounts can sign in or continue using protected pages. |
 | FR-03 | Administrators can review technical-team campus IDs and accept, reject, or mark technician accounts as Verifying. |
 | FR-04 | Signed-in students and faculty can submit a request with title, category, campus building, optional room/area, priority, sufficiently detailed description, and an optional JPEG, PNG, or WebP area photo up to 5 MB. |
 | FR-05 | Requests, photo metadata, service target deadlines, and initial timeline entries persist in MySQL/MariaDB and remain available after page refresh or server restart. |
 | FR-06 | Students and faculty can see, search, and filter their requests, view request details and status history, and withdraw their own requests only while the status is Open. |
 | FR-07 | A reporter cannot read another user's request or private photos by changing a URL or request identifier. |
-| FR-08 | Administrators can search/filter all campus requests. Technical team members can see and accept only unassigned requests matching their specialties and requests already assigned to them; only the assigned technician or an administrator can change request status. |
+| FR-08 | Administrators can search/filter all campus requests and view request details, photos, and timelines, but cannot change request status. Technical team members can see and accept only unassigned requests matching their specialties and requests already assigned to them; only the assigned technician can change request status. |
 | FR-09 | Technical team members must attach a before-work photo before moving assigned work to In Progress and an after-work photo before marking it Resolved. Status changes and evidence are attributed to the acting user and recorded in the request history. |
 | FR-10 | The dashboard summarizes total, open, in-progress, and resolved requests for the current reporter and provides campus operations summaries for staff and administrators. |
 | FR-11 | **Campus Pulse** groups Open and In Progress requests by building and category. It displays a hotspot after at least two unresolved reports share a group and gives urgent/high-priority groups precedence. Resolved requests are excluded. |
@@ -90,10 +90,10 @@ UniFix is a campus maintenance system for reporting, tracking, and triaging repa
 
 ### UC-05 — Accept and update a request
 
-- **Actor:** Technical team member or administrator.
-- **Precondition:** The actor is authenticated; technicians have a matching specialty and may update only requests assigned to them.
-- **Steps:** Technicians open their specialty queue and accept an unassigned matching request. The assigned technician or administrator selects a valid status, adds an optional note, and saves.
-- **Expected result:** The request is assigned to the accepting technician. Status changes and attributed update events appear in the timeline. Student/faculty accounts cannot perform these operations.
+- **Actor:** Technical team member; administrators may review requests but are read-only.
+- **Precondition:** The technician is authenticated, approved, and has a matching specialty; updates are limited to requests assigned to that technician.
+- **Steps:** The technician opens their specialty queue and accepts an unassigned matching request. The assigned technician selects a valid status, adds an optional note, and saves. An administrator may view the request and its timeline but cannot submit a status update.
+- **Expected result:** The request is assigned to the accepting technician. Only that assigned technician can change status; attributed update events appear in the timeline. Administrator and student/faculty status-change attempts are denied.
 
 ### UC-06 — Document maintenance work
 

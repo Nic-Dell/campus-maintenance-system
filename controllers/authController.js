@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const db = require('../config/db');
 const accounts = require('../models/accounts');
 const maintenance = require('../models/maintenance');
+const { isValidEmailForRole } = require('../utils/email');
 
 const PUBLIC_ROLES = ['student', 'faculty', 'staff'];
 
@@ -81,8 +82,12 @@ exports.postRegister = async (req, res) => {
   if (fullName.length < 2 || fullName.length > 80 || !/^[\p{L}\p{M} .'-]+$/u.test(fullName)) {
     return renderRegistrationError('Enter a name between 2 and 80 characters using letters, spaces, apostrophes, periods, or hyphens.');
   }
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return renderRegistrationError('Enter a valid email address.');
+  if (!isValidEmailForRole(email, role)) {
+    const emailDomain = role === 'staff' ? 'gmail.com' : 'my.edu.ph';
+    const emailMessage = ['student', 'faculty', 'staff'].includes(role)
+      ? `Use an email address ending in @${emailDomain}.`
+      : 'Enter a valid email address.';
+    return renderRegistrationError(emailMessage);
   }
   if (!/^\d{4,32}$/.test(uniqueId)) {
     return renderRegistrationError('Enter your campus ID number using 4 to 32 digits.');

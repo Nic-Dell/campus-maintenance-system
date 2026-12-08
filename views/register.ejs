@@ -12,8 +12,9 @@
     <form action="/register" method="POST">
       <label class="field-label" for="full_name">Full name</label>
       <input id="full_name" name="full_name" type="text" class="form-control" placeholder="Your full name" value="<%= values.full_name || '' %>" minlength="2" maxlength="80" autocomplete="name" required>
-      <label class="field-label mt-3" for="email">Campus email</label>
-      <input id="email" name="email" type="email" class="form-control" placeholder="you@campus.edu" value="<%= values.email || '' %>" maxlength="254" autocomplete="email" required>
+      <label class="field-label mt-3" for="email">Email address</label>
+      <input id="email" name="email" type="email" class="form-control" placeholder="you@my.edu.ph" value="<%= values.email || '' %>" maxlength="254" autocomplete="email" required>
+      <small class="profile-help" id="email-guidance">Students and instructors/faculty members must use @my.edu.ph.</small>
       <label class="field-label mt-3" for="unique_id">Campus ID number</label>
       <input id="unique_id" name="unique_id" type="text" class="form-control" placeholder="Your unique campus ID" value="<%= values.unique_id || '' %>" inputmode="numeric" pattern="[0-9]{4,32}" minlength="4" maxlength="32" autocomplete="off" required>
       <label class="field-label mt-3" for="password">Password</label>
@@ -43,9 +44,18 @@
   const specialtyFieldset = document.getElementById('registration-specialties');
   const registrationSubmit = document.getElementById('registration-submit');
   const registrationGuidance = document.getElementById('registration-guidance');
+  const emailField = document.getElementById('email');
+  const emailGuidance = document.getElementById('email-guidance');
   const updateSpecialtiesVisibility = () => {
     const isTechnician = roleField.value === 'staff';
     specialtyFieldset.classList.toggle('d-none', !isTechnician);
+    emailField.placeholder = isTechnician ? 'you@gmail.com' : 'you@my.edu.ph';
+    emailField.pattern = isTechnician
+      ? '[^@\\s]+@[gG][mM][aA][iI][lL]\\.[cC][oO][m]'
+      : '[^@\\s]+@[mM][yY]\\.[eE][dD][uU]\\.[pP][hH]';
+    emailGuidance.textContent = isTechnician
+      ? 'Technicians must use @gmail.com.'
+      : 'Students and instructors/faculty members must use @my.edu.ph.';
     registrationSubmit.firstChild.textContent = isTechnician ? 'Submit for verification ' : 'Create account ';
     registrationGuidance.textContent = isTechnician
       ? 'An administrator must verify your technician account before sign-in.'
