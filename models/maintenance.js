@@ -68,7 +68,7 @@ async function createRequest(request, userId, reportImage = null) {
   return { id: result.lastID, assigneeName: technician ? technician.full_name : null };
 }
 
-async function listRequests({ userId, isStaff, role, categories = [], search = '', status = '' }) {
+async function listRequests({ userId, isStaff, role, categories = [], search = '', status = '', period = 'all' }) {
   const conditions = [];
   const values = [];
   if (role === 'staff') {
@@ -87,9 +87,26 @@ async function listRequests({ userId, isStaff, role, categories = [], search = '
     conditions.push('r.created_by = ?');
     values.push(userId);
   }
+  if (period === 'new') conditions.push("r.status = 'Open'");
   if (status && STATUSES.includes(status)) {
     conditions.push('r.status = ?');
     values.push(status);
+  }
+  if (period === 'month') {
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const monthExpression = db.driver === 'mysql'
+      ? "DATE_FORMAT(r.created_at, '%Y-%m')"
+      : "strftime('%Y-%m', r.created_at)";
+    conditions.push(`${monthExpression} = ?`);
+    values.push(currentMonth);
+  } else if (period === 'year') {
+    const currentYear = String(new Date().getFullYear());
+    const yearExpression = db.driver === 'mysql'
+      ? 'YEAR(r.created_at)'
+      : "strftime('%Y', r.created_at)";
+    conditions.push(`${yearExpression} = ?`);
+    values.push(currentYear);
   }
   if (search) {
     const pattern = `%${escapeLike(search)}%`;

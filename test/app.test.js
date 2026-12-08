@@ -97,7 +97,11 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const registrationHtml = await registrationPage.text();
   assert.match(registrationHtml, /Students and instructors\/faculty can sign in after registration/);
   assert.match(registrationHtml, /Instructor \/ faculty member/);
+  assert.match(registrationHtml, /src="\/images\/system-logo\.png"/);
   assert.match(registrationHtml, /aria-label="Show password"/);
+  const systemLogo = await visitor('/images/system-logo.png');
+  assert.equal(systemLogo.status, 200);
+  assert.match(systemLogo.headers.get('content-type'), /image\/png/);
 
   const denied = await visitor('/dashboard');
   assert.equal(denied.status, 302);
@@ -111,16 +115,37 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   }));
   assert.equal(privilegeEscalation.status, 400);
 
+  const invalidStudentEmail = await visitor('/register', form({
+    full_name: 'Invalid Campus Email',
+    email: 'invalid@campus.test',
+    unique_id: '20260990',
+    password: 'ValidPassword123',
+    role: 'student'
+  }));
+  assert.equal(invalidStudentEmail.status, 400);
+  assert.match(await invalidStudentEmail.text(), /@my\.edu\.ph/);
+
+  const invalidTechnicianEmail = await visitor('/register', form({
+    full_name: 'Invalid Technician Email',
+    email: 'invalid@my.edu.ph',
+    unique_id: '20260991',
+    password: 'ValidPassword123',
+    role: 'staff',
+    categories: ['Electrical']
+  }));
+  assert.equal(invalidTechnicianEmail.status, 400);
+  assert.match(await invalidTechnicianEmail.text(), /@gmail\.com/);
+
   const registered = await visitor('/register', form({
     full_name: 'Avery Student',
-    email: 'avery@campus.test',
+    email: 'avery@my.edu.ph',
     unique_id: '20260001',
     password: 'ValidPassword123',
     role: 'student'
   }));
   assert.equal(registered.status, 302);
   assert.equal(registered.headers.get('location'), '/login');
-  assert.equal((await db.get('SELECT verification_status FROM users WHERE email = ?', ['avery@campus.test'])).verification_status, 'Accepted');
+  assert.equal((await db.get('SELECT verification_status FROM users WHERE email = ?', ['avery@my.edu.ph'])).verification_status, 'Accepted');
 
   const staff = client();
   await staff('/login', form({
@@ -137,7 +162,17 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const analyticsPage = await staff('/admin/analytics');
   assert.equal(analyticsPage.status, 200);
   assert.match(await analyticsPage.text(), /Maintenance analytics/);
-  const studentId = (await db.get('SELECT id FROM users WHERE email = ?', ['avery@campus.test'])).id;
+  const adminOverview = await staff('/dashboard');
+  const adminOverviewHtml = await adminOverview.text();
+  assert.equal(adminOverview.status, 200);
+  assert.match(adminOverviewHtml, /Campus requests/);
+  assert.match(adminOverviewHtml, /Campus Pulse/);
+  assert.match(adminOverviewHtml, /Campus SLA Watch/);
+  assert.match(adminOverviewHtml, /Total requests/);
+  for (const period of ['all', 'new', 'month', 'year']) {
+    assert.match(adminOverviewHtml, new RegExp(`name="period" value="${period}"`));
+  }
+  const studentId = (await db.get('SELECT id FROM users WHERE email = ?', ['avery@my.edu.ph'])).id;
   const adminId = (await db.get('SELECT id FROM users WHERE email = ?', ['operations@campus.test'])).id;
   const adminChangeAttempt = await staff(`/admin/verifications/${adminId}`, form({
     status: 'Rejected'
@@ -149,7 +184,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
 
   const duplicate = await visitor('/register', form({
     full_name: 'Avery Student',
-    email: 'AVERY@campus.test',
+    email: 'AVERY@my.edu.ph',
     unique_id: '20260001',
     password: 'ValidPassword123',
     role: 'student'
@@ -157,7 +192,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.equal(duplicate.status, 409);
   const duplicateId = await visitor('/register', form({
     full_name: 'Morgan Student',
-    email: 'morgan@campus.test',
+    email: 'morgan@my.edu.ph',
     unique_id: '20260001',
     password: 'ValidPassword123',
     role: 'student'
@@ -165,13 +200,13 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.equal(duplicateId.status, 409);
 
   const invalidLogin = await visitor('/login', form({
-    email: 'avery@campus.test',
+    email: 'avery@my.edu.ph',
     password: 'incorrect'
   }));
   assert.equal(invalidLogin.status, 401);
 
   const signedIn = await visitor('/login', form({
-    email: 'avery@campus.test',
+    email: 'avery@my.edu.ph',
     password: 'ValidPassword123'
   }));
   assert.equal(signedIn.status, 302);
@@ -179,6 +214,12 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const studentProfile = await visitor('/profile');
   assert.equal(studentProfile.status, 200);
   assert.match(await studentProfile.text(), /Campus ID/);
+  const invalidStudentProfileEmail = await visitor('/profile', form({
+    full_name: 'Avery Student',
+    email: 'avery@campus.test'
+  }));
+  assert.equal(invalidStudentProfileEmail.status, 400);
+  assert.match(await invalidStudentProfileEmail.text(), /@my\.edu\.ph/);
   const campusRequestForm = await visitor('/requests/new');
   const campusRequestHtml = await campusRequestForm.text();
   assert.match(campusRequestHtml, /id="description-count"[^>]*aria-live="polite"/);
@@ -211,6 +252,24 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   ];
   for (const location of campusLocations) assert.ok(campusRequestHtml.includes(`value="${location}"`), location);
   assert.doesNotMatch(campusRequestHtml, /Engineering Hall|Campus Library|North Residence Hall/);
+
+  const plumber = client();
+  const plumberRegistration = await plumber('/register', form({
+    full_name: 'Morgan Plumber',
+    email: 'morgan.plumber@gmail.com',
+    unique_id: '20260992',
+    password: 'ValidPassword123',
+    role: 'staff',
+    categories: ['Plumbing']
+  }));
+  assert.equal(plumberRegistration.status, 302);
+  const plumberId = (await db.get('SELECT id FROM users WHERE email = ?', ['morgan.plumber@gmail.com'])).id;
+  await staff(`/admin/verifications/${plumberId}`, form({ status: 'Accepted' }));
+  const plumberLogin = await plumber('/login', form({
+    email: 'morgan.plumber@gmail.com',
+    password: 'ValidPassword123'
+  }));
+  assert.equal(plumberLogin.status, 302);
 
   const invalidRequest = await visitor('/requests', form({ title: 'x' }));
   assert.equal(invalidRequest.status, 400);
@@ -260,6 +319,18 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.equal(reportPhoto.status, 200);
   assert.equal(reportPhoto.headers.get('content-type'), 'image/png');
   assert.deepEqual(Buffer.from(await reportPhoto.arrayBuffer()), samplePng);
+  const adminRequestDetail = await staff(`/requests/${firstId}`);
+  const adminRequestHtml = await adminRequestDetail.text();
+  assert.equal(adminRequestDetail.status, 200);
+  assert.match(adminRequestHtml, /Photographic evidence/);
+  assert.match(adminRequestHtml, /Request timeline/);
+  assert.doesNotMatch(adminRequestHtml, /Update this request|Priority-based technician scheduling/);
+  const adminStatusAttempt = await staff(`/requests/${firstId}/status`, form({
+    status: 'Resolved',
+    note: 'Admin status update'
+  }));
+  assert.equal(adminStatusAttempt.status, 403);
+  assert.equal((await db.get('SELECT status FROM maintenance_requests WHERE id = ?', [firstId])).status, 'Open');
 
   const dashboard = await visitor('/dashboard');
   assert.equal(dashboard.status, 200);
@@ -273,23 +344,44 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.equal(secondRequest.status, 302);
   const secondId = Number(secondRequest.headers.get('location').split('/').pop());
   await db.run("UPDATE maintenance_requests SET due_at = datetime('now', '-1 hour') WHERE id = ?", [secondId]);
+  await db.run(
+    "UPDATE maintenance_requests SET created_at = datetime('now', '-2 months'), status = 'In Progress' WHERE id = ?",
+    [secondId]
+  );
+  const newRequests = await staff('/dashboard?period=new');
+  const newRequestsHtml = await newRequests.text();
+  assert.equal(newRequests.status, 200);
+  assert.match(newRequestsHtml, /Leaking study-room sink/);
+  assert.doesNotMatch(newRequestsHtml, /Another leaking sink/);
+  const allPeriodRequests = await staff('/dashboard?period=all');
+  const allPeriodRequestsHtml = await allPeriodRequests.text();
+  assert.match(allPeriodRequestsHtml, /Leaking study-room sink/);
+  assert.match(allPeriodRequestsHtml, /Another leaking sink/);
+  const monthRequests = await staff('/dashboard?period=month');
+  const monthRequestsHtml = await monthRequests.text();
+  assert.match(monthRequestsHtml, /Leaking study-room sink/);
+  assert.doesNotMatch(monthRequestsHtml, /Another leaking sink/);
+  const yearRequests = await staff('/dashboard?period=year');
+  const yearRequestsHtml = await yearRequests.text();
+  assert.match(yearRequestsHtml, /Leaking study-room sink/);
+  assert.match(yearRequestsHtml, /Another leaking sink/);
 
   const otherUser = client();
   const facultyRegistration = await otherUser('/register', form({
     full_name: 'Casey Faculty',
-    email: 'casey@campus.test',
+    email: 'casey@my.edu.ph',
     unique_id: '20260002',
     password: 'ValidPassword123',
     role: 'faculty'
   }));
   assert.equal(facultyRegistration.status, 302);
-  const facultyId = (await db.get('SELECT id FROM users WHERE email = ?', ['casey@campus.test'])).id;
+  const facultyId = (await db.get('SELECT id FROM users WHERE email = ?', ['casey@my.edu.ph'])).id;
   assert.equal((await db.get(
     'SELECT verification_status FROM users WHERE id = ?',
     [facultyId]
   )).verification_status, 'Accepted');
   await otherUser('/login', form({
-    email: 'casey@campus.test',
+    email: 'casey@my.edu.ph',
     password: 'ValidPassword123'
   }));
   const electricalRequest = await otherUser('/requests', form({
@@ -312,37 +404,37 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const staffDashboard = await staff('/dashboard');
   const staffDashboardHtml = await staffDashboard.text();
   assert.equal(staffDashboard.status, 200);
+  assert.match(staffDashboardHtml, /Campus requests/);
   assert.match(staffDashboardHtml, /Campus Pulse/);
   assert.match(staffDashboardHtml, /Campus SLA Watch/);
   assert.match(staffDashboardHtml, /Overdue/);
   assert.match(staffDashboardHtml, /College of Engineering and Architecture - Acad I/);
-  assert.match(staffDashboardHtml, /2 open reports/);
   const maintenance = require('../models/maintenance');
   const plumbingHotspot = (await maintenance.getPulse())
     .find((spot) => spot.building === 'College of Engineering and Architecture - Acad I' && spot.category === 'Plumbing');
   assert.equal(plumbingHotspot.reports, 2);
 
-  const missingStatusNote = await staff(`/requests/${firstId}/status`, form({
+  const missingStatusNote = await plumber(`/requests/${firstId}/status`, form({
     status: 'In Progress'
   }));
   assert.equal(missingStatusNote.status, 302);
   assert.equal((await db.get('SELECT status FROM maintenance_requests WHERE id = ?', [firstId])).status, 'Open');
-  const missingStatusNoteDetail = await staff(`/requests/${firstId}`);
+  const missingStatusNoteDetail = await plumber(`/requests/${firstId}`);
   assert.match(await missingStatusNoteDetail.text(), /Add a short update note to explain this status change/);
 
-  const missingBeforePhoto = await staff(`/requests/${firstId}/status`, form({
+  const missingBeforePhoto = await plumber(`/requests/${firstId}/status`, form({
     status: 'In Progress',
     note: 'Facilities team assigned to investigate.'
   }));
   assert.equal(missingBeforePhoto.status, 302);
   assert.equal((await db.get('SELECT status FROM maintenance_requests WHERE id = ?', [firstId])).status, 'Open');
-  const update = await staff(`/requests/${firstId}/status`, multipart({
+  const update = await plumber(`/requests/${firstId}/status`, multipart({
     status: 'In Progress',
     note: 'Facilities team assigned to investigate.'
   }, { before_image: samplePng }));
   assert.equal(update.status, 302);
 
-  const detail = await staff(`/requests/${firstId}`);
+  const detail = await plumber(`/requests/${firstId}`);
   const detailHtml = await detail.text();
   assert.equal(detail.status, 200);
   assert.match(detailHtml, /Required for status changes/);
@@ -360,7 +452,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     rating: '5',
     comment: 'Not the reporter'
   }))).status, 403);
-  const resolveUpdate = await staff(`/requests/${firstId}/status`, multipart({
+  const resolveUpdate = await plumber(`/requests/${firstId}/status`, multipart({
     status: 'Resolved',
     note: 'Leak repaired and tested.'
   }, { after_image: samplePng }));
@@ -460,7 +552,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const technical = client();
   const missingSpecialty = await technical('/register', form({
     full_name: 'No Specialty Technician',
-    email: 'no-specialty@campus.test',
+    email: 'no-specialty@gmail.com',
     unique_id: '20260004',
     password: 'ValidPassword123',
     role: 'staff'
@@ -469,20 +561,20 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.match(await missingSpecialty.text(), /Choose at least one valid maintenance category/);
   const technicalRegistration = await technical('/register', form({
     full_name: 'Taylor Technician',
-    email: 'taylor@campus.test',
+    email: 'taylor@gmail.com',
     unique_id: '20260003',
     password: 'ValidPassword123',
     role: 'staff',
     categories: ['Electrical', 'Safety']
   }));
   assert.equal(technicalRegistration.status, 302);
-  const technicalId = (await db.get('SELECT id FROM users WHERE email = ?', ['taylor@campus.test'])).id;
+  const technicalId = (await db.get('SELECT id FROM users WHERE email = ?', ['taylor@gmail.com'])).id;
   assert.equal((await db.get(
     'SELECT verification_status FROM users WHERE id = ?',
     [technicalId]
   )).verification_status, 'Pending');
   const pendingTechnicianLogin = await technical('/login', form({
-    email: 'taylor@campus.test',
+    email: 'taylor@gmail.com',
     password: 'ValidPassword123'
   }));
   assert.equal(pendingTechnicianLogin.status, 403);
@@ -491,13 +583,13 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.match(await technicianVerificationPage.text(), /Taylor Technician/);
   await staff(`/admin/verifications/${technicalId}`, form({ status: 'Rejected' }));
   const rejectedLogin = await technical('/login', form({
-    email: 'taylor@campus.test',
+    email: 'taylor@gmail.com',
     password: 'ValidPassword123'
   }));
   assert.equal(rejectedLogin.status, 403);
   await staff(`/admin/verifications/${technicalId}`, form({ status: 'Accepted' }));
   const acceptedTechnicalLogin = await technical('/login', form({
-    email: 'taylor@campus.test',
+    email: 'taylor@gmail.com',
     password: 'ValidPassword123'
   }));
   assert.equal(acceptedTechnicalLogin.status, 302);
@@ -519,10 +611,17 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const profilePage = await technical('/profile');
   assert.equal(profilePage.status, 200);
   assert.match(await profilePage.text(), /Campus ID/);
+  const invalidTechnicianProfileEmail = await technical('/profile', multipart({
+    full_name: 'Taylor Technician',
+    email: 'taylor@my.edu.ph',
+    categories: ['Electrical', 'Safety']
+  }));
+  assert.equal(invalidTechnicianProfileEmail.status, 400);
+  assert.match(await invalidTechnicianProfileEmail.text(), /@gmail\.com/);
 
   const profileUpdate = await technical('/profile', multipart({
     full_name: 'Taylor Electrical Technician',
-    email: 'taylor@campus.test',
+    email: 'taylor@gmail.com',
     categories: ['Electrical', 'Plumbing']
   }, { profile_image: samplePng }));
   assert.equal(profileUpdate.status, 302);
@@ -543,7 +642,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
 
   const removeSpecialty = await technical('/profile', multipart({
     full_name: 'Taylor Electrical Technician',
-    email: 'taylor@campus.test',
+    email: 'taylor@gmail.com',
     categories: ['Electrical']
   }));
   assert.equal(removeSpecialty.status, 302);
@@ -611,14 +710,14 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   const secondTechnician = client();
   const secondTechRegistration = await secondTechnician('/register', form({
     full_name: 'Jordan Electrician',
-    email: 'jordan@campus.test',
+    email: 'jordan@gmail.com',
     unique_id: '20260005',
     password: 'ValidPassword123',
     role: 'staff',
     categories: ['Electrical']
   }));
   assert.equal(secondTechRegistration.status, 302);
-  const secondTechId = (await db.get('SELECT id FROM users WHERE email = ?', ['jordan@campus.test'])).id;
+  const secondTechId = (await db.get('SELECT id FROM users WHERE email = ?', ['jordan@gmail.com'])).id;
   await staff(`/admin/verifications/${secondTechId}`, form({ status: 'Accepted' }));
   const automaticallyAssigned = await otherUser('/requests', form({
     ...requestFields('Second electrical maintenance issue'),

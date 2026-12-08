@@ -25,7 +25,7 @@ UniFix is a campus maintenance system for reporting, tracking, and triaging repa
 
 | ID | Requirement |
 | --- | --- |
-| FR-01 | Visitors can create student, faculty, or technical-team accounts using a unique campus ID, a unique validated email address, and a password stored as a bcrypt hash. Technical-team registration must select one or more valid maintenance categories. Public registration must not grant administrator roles. |
+| FR-01 | Visitors can create student and faculty accounts using an @my.edu.ph email address, or technical-team accounts using an @gmail.com email address, with a unique campus ID and password stored as a bcrypt hash. Technical-team registration must select one or more valid maintenance categories. Public registration must not grant administrator roles. |
 | FR-02 | Student and faculty accounts are Accepted immediately after successful registration. Technical-team accounts remain Pending until an administrator marks them Verifying, Accepted, or Rejected. Only Accepted accounts can sign in or continue using protected pages. |
 | FR-03 | Administrators can review technical-team campus IDs and accept, reject, or mark technician accounts as Verifying. |
 | FR-04 | Signed-in students and faculty can submit a request with title, category, campus building, optional room/area, priority, sufficiently detailed description, and an optional JPEG, PNG, or WebP area photo up to 5 MB. |

@@ -1,462 +1,331 @@
-MIDTERM PROJECT
-Campus System – Round 1
-Node.js and Express Web Application
-
-1. Project Overview
-For the Midterm Project, students will work in teams of three (3) to develop a functional Campus System
-using Node.js and Express. Teams will be paired with another team. Both teams will be assigned the same
-campus system, but each team must design and develop its own implementation independently.
-The project assesses the team's ability to:
-• Analyze and document system requirements.
-• Design and implement a web application.
-• Use Node.js and Express.
-• Create pages, forms, and stored data.
-• Implement basic authentication and access control.
-• Work collaboratively using GitHub.
-• Use branches and pull requests.
-• Conduct peer code reviews.
-• Follow conventional commit practices.
-• Manage tasks using GitHub Issues/Projects.
-• Explain and defend individual contributions.
-• Evaluate another team's implementation using evidence.
-Important: Your GitHub repository is part of your project. The instructor must be able to see how the
-system was developed, not only the final code. A team that uploads the entire project in one large commit
-at the end will not demonstrate effective collaboration.
-
-2. Team Composition
-Each team must have exactly three (3) members.
-Member Suggested Primary Responsibility
-Member 1 Backend / Routes / Business Logic
-Member 2 Frontend / Pages / Forms / UI
-Member 3 Database / Authentication / Testing
-Roles may rotate, but each member must contribute significantly to the actual development. Every member
-must create code, make commits, work on a feature branch, create or contribute to issues, participate in
-pull requests, review another member's code, and understand the overall system.
-Do not divide the project into three completely independent parts and combine everything at the end.
-
-3. Paired Team System
-Your instructor will assign two teams to the same campus system. Both teams develop the same type of
-system independently.
-
-Pair Team
-Pair A Team 1 – Clinic System
-Pair A Team 2 – Clinic System
-Teams must not copy the other team's source code, share implementation code, reuse the other team's
-repository, coordinate their implementation, or ask the other team to develop features for them.
-
-4. Technology Requirements
-Required:
-• Node.js
-• Express.js
-• HTML
-• CSS
-• JavaScript
-• A database or persistent data-storage mechanism
-• Git
-• GitHub
-Recommended:
-• EJS
-• MySQL
-• SQLite
-• Express Session
-• bcrypt
-• dotenv
-• Bootstrap or another CSS framework
-Any additional package or framework must have a reasonable purpose in the project.
-
-5. Minimum System Requirements
-A. Multiple Pages
-The system must have multiple functional pages. Examples include Login, Dashboard, List/View Records,
-Add Record, Edit Record, Record Details, User/Profile, and Reports or Summary.
-B. Forms
-The system must contain functional forms such as login, registration, add/edit record, search, or
-request/reservation forms. Forms must accept input, validate it, process the submission, store/retrieve data
-when appropriate, and display an appropriate response.
-C. Stored Data
-Data must actually be stored and retrieved. Refreshing the page must not cause previously saved records
-to disappear.
-A form that only displays “Successfully submitted!” without actually storing the data does not satisfy the
-stored-data requirement.
-
-6. Basic Authentication and Access Control
-At minimum, demonstrate login, session management, logout, and access restriction. Protected pages
-must not be accessible to unauthorized users.
-For example, an administrator may access user management while a regular user may access only their
-permitted pages. A user must not be able to type an administrator URL directly and bypass authorization.
-
-7. Input Validation and Data Handling
-All user-submitted information must be checked before being stored. Validate required fields, email format,
-numbers, length, duplicate records, invalid values, and credentials as appropriate. Provide useful error
-messages.
-
-8. Requirements Document
-Before or during development, the team must create a Requirements Document containing:
-• Users – people who will use the system.
-• Stakeholders – people or groups affected by the system.
-• Functional Requirements – what the system must do.
-• Non-Functional Requirements – how the system should perform.
-• Use Cases – usable descriptions of major functions, including actor, precondition, steps, and expected
-result.
-
-9. GitHub Repository
-Each team must create one GitHub repository. A clear structure is expected, for example:
-campus-system/
-├── public/
-├── views/
-├── routes/
-├── controllers/
-├── models/
-├── middleware/
-├── config/
-├── app.js
-├── package.json
-├── .env.example
-├── .gitignore
-
-├── README.md
-└── LICENSE
-
-10. GitHub Branching Requirement
-Do not develop the entire project directly on main. Use feature branches.
-main
-├── feature/login
-├── feature/student-dashboard
-├── feature/request-form
-├── feature/database
-└── feature/access-control
-Example commands:
-git checkout -b feature/login
-git add .
-git commit -m "feat: implement user login"
-git push -u origin feature/login
-After completing the feature, create a Pull Request on GitHub.
-
-11. Pull Requests
-Every major feature should be submitted through a Pull Request. The PR should explain what was
-implemented, files changed, issue addressed, and how the feature was tested.
-
-12. Peer Code Review
-A Pull Request must be reviewed by another team member before merging. Reviewers should check
-functionality, code clarity, bugs, input validation, project structure, security issues, and requirements
-compliance.
-The review must be genuine. A generic “Looks good” on every PR without meaningful review is insufficient
-evidence.
-
-13. Conventional Commits
-Commit messages must follow a consistent conventional format.
-Prefix Example
-feat: feat: add student registration
-fix: fix: prevent duplicate student records
-
-docs: docs: update system requirements
-test: test: add login validation tests
-refactor: refactor: organize route handlers
-chore: chore: update dependencies
-Avoid meaningless messages such as “update,” “final,” “final2,” “asdf,” or “upload project.”
-
-14. GitHub Issues
-Break the project into manageable tasks using GitHub Issues. Each issue should identify the task,
-description, responsible person, and expected result. Where possible, connect commits and Pull Requests
-to issues.
-
-15. GitHub Project / Issue Board
-Create an issue board with columns such as:
-• BACKLOG
-• TODO
-• IN PROGRESS
-• REVIEW
-• DONE
-The board should reflect the actual development status.
-
-16. Contribution Requirement
-All three members must have visible and substantial contributions. Evidence may include commits,
-branches, Pull Requests, code reviews, issues, documentation, testing, and bug fixes.
-Commit count alone does not determine contribution quality. The instructor may examine the actual
-changes made.
-
-17. README.md
-The repository must contain a useful README with:
-• Project Description
-• Team Members
-• Assigned System
-• Features
-• Technologies
-• Installation
-• Configuration
-• Database Setup
-• How to Run
-• User Accounts
-• Project Structure
-• Known Limitations
-• AI Assistance Disclosure
-
-• License
-
-18. Environment Variables and Security
-Do not commit passwords, API keys, database credentials, or other secrets. Use .env and place .env and
-node_modules/ in .gitignore. Provide .env.example instead.
-Never upload actual database passwords, API keys, or session secrets to the repository.
-
-19. License
-The repository must contain an appropriate license, clearly visible in the repository.
-
-20. AI Assistance Disclosure
-If AI tools such as ChatGPT, GitHub Copilot, Claude, Gemini, or other AI-assisted development tools are
-used, disclose their use. AI assistance does not remove the team's responsibility for understanding,
-testing, correcting, and defending the code.
-
-21. Application Testing
-Before the showcase, test the complete system.
-• Authentication: correct login, incorrect password, empty credentials, logout, unauthorized page access.
-• Forms: valid input, empty fields, invalid input, duplicate data.
-• Database: create, read, update, and delete where applicable.
-• Access Control: test every role and verify that restricted pages cannot be bypassed.
-
-22. Round 1 Showcase
-Each team will demonstrate the completed system using the actual working application.
-Part 1 – Project Introduction
-• System name
-• Problem being addressed
-• Target users
-• Main purpose
-Part 2 – Requirements
-• Users
-• Stakeholders
-• Major functional requirements
-• Major non-functional requirements
-• Important use cases
-Part 3 – System Demonstration
-Demonstrate the major end-to-end workflow using the actual system.
-
-Part 4 – Access Control
-Demonstrate login, session, role-based authorization, and an unauthorized access attempt.
-Part 5 – GitHub Workflow
-Show repository, branches, issues, project board, Pull Requests, code reviews, commit history, and
-team contributions.
-Part 6 – Counterpart Critique
-Present a specific, professional, evidence-based critique of the paired team's implementation.
-
-23. Evidence-Based Counterpart Critique
-The critique must be professional and evidence-based. Do not simply say that another team's system is
-“bad.” Explain the observation, evidence, impact, and recommendation.
-Evaluate requirements, functionality, user experience, data handling, security, code organization, and
-GitHub workflow.
-
-24. Defense
-Every member must be prepared to explain their contribution. The instructor may ask what feature you
-developed, why it was implemented that way, which route handles it, where data is stored, how
-authentication and roles work, how invalid data is handled, which branch/PR contains the contribution, and
-what problems were encountered and solved.
-
-25. Submission Requirements
-1. GitHub Repository – instructor must have access.
-2. Requirements Document – users, stakeholders, functional and non-functional requirements, and use
-cases.
-3. Working Application – system must run successfully.
-4. README.md – installation and project information.
-5. GitHub Project/Issue Board – task management evidence.
-6. Evidence of Collaboration – branches, Pull Requests, reviews, commits, and issues.
-7. AI Disclosure – disclose AI assistance if used.
-8. License – include a valid license.
-
-Midterm Project Rubric
-
-Team: __________
-Members: ________________________
-________________________
-________________________
-________________________
-Criteria Exemplary
-(100% - 90%)
-
-Proficient
-(89% - 75%)
-
-Developing
-(74% - 60%)
-
-Beginning
-(Below 60%) Weight Score
-
-GitHub Collaboration and
-Workflow
-
-Work is distributed across feature
-branches with pull requests reviewed
-by teammates before merge. Commit
-history is conventional, frequent, and
-traceable to issues. All three members
-show substantial and comparable
-contribution. A licence is present and AI
-assistance is disclosed.
-
-Branching and pull requests are used
-consistently with genuine reviews.
-Contribution is broadly balanced, with
-minor lapses in commit convention or
-issue linkage.
-
-Some branching and few reviews.
-Contribution is visibly uneven, or large
-unexplained commits bypass review.
-
-Single branch, single author, or
-code uploaded in bulk. No
-reviews, no licence, or
-undisclosed AI use.
-
-25%
-(25 pts)
-
-Requirements and Fitness
-for the Assigned System
-
-The requirements document identifies
-real users and stakeholders, states
-functional and non-functional
-requirements clearly, and includes
-usable use cases. The build matches
-the documented requirements and fits
-realistic campus use.
-
-Requirements are clear and mostly
-complete, and the build follows them
-with minor divergence.
-
-Requirements are thin or generic, or
-the build diverges noticeably from
-what was documented.
-
-No usable requirements
-document, or the build bears little
-relation to it.
-
-20%
-(20 pts)
-
-Application
-Implementation
-
-Routing, page templates, forms, and
-stored data all work together. The
-application handles the main tasks of
-the assigned system end to end, and
-the project structure is clear and
-consistent.
-
-The main features work with minor
-defects. Structure is mostly clear.
-
-Only some features work, business
-logic is tangled into the pages, or data
-is not actually stored.
-
-No working application; the
-system does not run.
-
-25%
-(25 pts)
-
-Basic Access Control and
-Data Handling
-
-User accounts, login, and sessions
-work correctly, pages are restricted by
-role where required, and user input is
-checked before it is stored.
-
-Login and sessions work with minor
-gaps; most input is checked.
-
-Access control is easily bypassed, or
-input is accepted without any
-checking.
-
-No access control or input
-handling; credentials or secrets
-are exposed in the repository.
-15%
-(15 pts)
-
-Round 1 Showcase,
-Critique, and Defense
-
-The team demonstrates its system
-
-clearly, gives a specific and evidence-
-based critique of the counterpart
-
-implementation, and every member
-explains and defends their own
-contribution.
-
-The demonstration is clear and the
-critique is mostly evidence-based.
-Members can account for their own
-work.
-
-The demonstration relies on reading
-slides, or the critique is
-impressionistic. Some members
-cannot explain their contribution.
-
-No showcase or critique
-delivered, or members cannot
-account for the submitted work.
-15%
-(15 pts)
-
-TOTAL 100%
-(100 pts)
-
-
-Submit the following:
-1. GitHub Repository Link
-• Must contain the complete Node.js + Express project.
-• Repository must be accessible to the instructor.
-2. Requirements Document
-• Users and stakeholders
-• Functional requirements
-• Non-functional requirements
-• Use cases
-3. GitHub Collaboration
-Your repository must show:
-• Branches\
-• Commits
-• Issues
-• Pull Requests
-• Peer reviews
-• Contributions from all 3 members
-4. README.md
-Include:
-• Project description
-• Team members
-• Features
-• Installation/setup instructions
-• Test accounts
-• AI assistance disclosure
-5. Working System
-The system must have:
-• Functional pages
-
-• Forms
-• Stored data
-• Login/session
-• Basic access control
-• Input validation
-
-Before submitting:
-• System runs properly
-• GitHub repository is accessible
-• All 3 members have contributed
-• Pull Requests and reviews are visible
-• Requirements document is complete
-• README is complete
-• .env and passwords are NOT uploaded
-• AI assistance is disclosed
-Google Classroom Private Comment
-Team Name:
-System:
-Members:
-GitHub Repository:
-
+Final Laboratory 1— Manual Testing and Defect Management
+CCIT 106
+Instructions
+Use your group&#39;s own system. Every step in this laboratory is done on the system
+assigned to your group for the final project. The examples below use the Campus
+Document Request System only to show the format — replace its pages, routes, fields,
+accounts, and requirement ids with your own. Your test cases must trace to your own
+requirements document (CI3).
+By the end of this laboratory your group has at least fifteen test cases that a stranger could run, every
+one executed with evidence, a defect log in the DEF format, and every Critical and P1 defect fixed and
+retested.
+Objective. Write and run manual test cases traced to your requirements; log, prioritise, and fix defects;
+write test cases that cover your AI-generated code.
+You need. Your requirements document (CI3), your AI-Assisted Development Log, your system running
+on a laptop, two browsers (or one normal and one private window), and the templates in this handout.
+Roles. Rotate every week: Test lead (owns the checklist and the time), Developer (makes the fixes and
+pull requests), Recorder (writes results, evidence names, and defects as they happen).
+Time plan
+Time Activity Steps
+0:00–0:15 Test accounts and traceability list 1–2
+0:15–1:00 Write the test cases 3–5
+1:00–1:45 Execute every case; log defects 6–8
+1:45–2:15 Triage exercise 9
+2:15–2:50 Fix Critical and P1 defects; retest 10–11
+2:50–3:00 Commit and push 12
+Finish anything incomplete, including the AI-code test cases, before Week 15.
+Procedure
+Part A — Prepare
+1. Create test accounts in your development database through your own registration page, using
+invented names: two accounts of your main user role (for example two students) and one
+
+account of each privileged role (for example staff). Promote privileged accounts directly in
+MySQL — your registration page should never let a user choose a role:
+UPDATE users SET role = &#39;staff&#39; WHERE email = &#39;staff1@cspc.edu.ph&#39;;
+Log in as the first account and create one record (a request, booking, or whatever your system
+stores). Note its id — the cross-account test needs a record that this account owns.
+2. Build the traceability list. Create docs/testing/test-cases.md. List every requirement from
+CI3 with its id and priority. Fill the last column as you write cases.
+Req. Requirement (short) Priority Test cases
+FR-01 Student files a document request Must TC-01, TC-02, TC-03
+NFR-02 Users see only records they are authorised for Must TC-04, TC-07, TC-08
+Part B — Write the test cases
+1. Write at least one case for every &quot;Must&quot; requirement using the test case template in this
+handout. A case is finished only when:
+o the data is exact (abc, not &quot;a short purpose&quot;)
+o there is one expected result, precise enough that pass or fail is never a judgment call
+o the precondition names the account and its role
+o it cites the requirement it defends
+2. Cover the four categories — at least one of each, labelled in the Category column:
+Category Ask yourself Example
+Boundary What happens exactly at the limit and
+
+one past it?
+
+A 5–255 character field tested at 4, 5,
+255, 256
+
+Negative Does it refuse bad input and keep what
+
+was typed?
+
+Too-short input → 422, values kept
+
+Security Can a user reach what they should not? Account 2 opens account 1&#39;s record →
+
+404
+
+Accessibility Can it be finished without a mouse? Keyboard-only completion, focus
+
+always visible
+
+Test every text and number field with: empty, one character, minimum, maximum, maximum +
+1, ñ, O&#39;Brien, and leading or trailing spaces.
+3. Write test cases for your AI-generated code. For every feature in your AI log that an AI tool
+generated or substantially wrote, add at least one case that would fail if the generated logic
+were wrong. Write it from the requirement, not by reading the generated code. Put the AI-log
+entry number in the AI column.
+Part C — Execute and log
+1. Peer check one case cold. Give one case to a groupmate who did not write it. If they need to ask
+a question to run it, rewrite the case.
+
+2. Execute every case and fill the Actual, Result, and Evidence columns. Name evidence after the
+case: docs/evidence/TC-04-cross-account.png. Read status codes in the browser&#39;s
+developer tools (Network tab) — &quot;the page looked fine&quot; is not evidence of a 404.
+3. Log every failure as a defect in docs/testing/defect-log.md using the defect template. One
+failure, one defect. Record severity and priority separately:
+Severity Meaning Priority Meaning
+Critical Data loss, data exposure, or unusable P1 Fix first; blocks the showcase
+Major Main function fails; no workaround P2 Fix this sprint
+Minor Misbehaves; workaround exists P3 Fix if time allows
+Trivial Cosmetic P4 Known issue; document it
+Part D — Triage, fix, retest
+1. Triage exercise. As a group, work through the fifteen defects in the triage log in this handout.
+Assign severity and priority to each, order them for a 16-hour fix window, and choose what you
+will not fix. Write it in docs/testing/triage.md: the ordered table with a running total of
+hours, then one sentence justifying each deferral.
+2. Triage your own defect log the same way, then fix every Critical and P1 defect. One branch and
+one pull request per defect, named after it (fix/DEF-014-cross-account), with the defect id
+in the description.
+3. Retest. Re-run the failing case after the fix is merged. Set the defect&#39;s Status to Fixed with the
+commit hash, and the case&#39;s Result to Pass (retest). Anything you decide not to fix gets
+Status Deferred with a reason — it goes into your README&#39;s Known issues in Laboratory 16.
+4. Commit and push docs/testing/ and docs/evidence/ through a reviewed pull request.
+Data rule. Invented data only. No real student name, number, or e-mail in any test case or screenshot.
+Templates
+Test case table (docs/testing/test-cases.md)
+| ID | Title | Category | Precondition | Steps | Expected result | Req. | AI | Actual
+| Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-02 | Purpose below the minimum | Negative | Logged in as S1 (student) | 1. Open
+/requests/new 2. Type = &quot;Good Moral&quot; 3. Purpose = &quot;abc&quot; 4. Submit | Status 422. Form
+shown again with &quot;Purpose must be 5–255 characters.&quot; Type and purpose still filled
+in. No row inserted. | FR-01 | — | | | |
+Category: Functional, Boundary, Negative, Security, Accessibility, or Usability. AI: the AI-log entry
+number, or —. Result: Pass, Fail → DEF-nnn, or Pass (retest).
+Defect report (docs/testing/defect-log.md)
+Start the file with a summary table, newest first, then one full report per defect.
+| ID | Title | Severity | Priority | Status | Assigned |
+
+| --- | --- | --- | --- | --- | --- |
+| DEF-014 | Student can open another student&#39;s request by changing the URL id |
+Critical | P1 | Fixed (a91f3c2) | J. Dela Cruz |
+ID DEF-014
+Title Student can open another student&#39;s request by changing the URL id
+Found by &lt;name&gt;, &lt;date&gt; Test case TC-04
+Build commit a91f3c2, local dev
+Environment Chrome 131, Windows 11
+STEPS TO REPRODUCE
+1. Log in as s2@my.cspc.edu.ph
+2. Navigate to /requests/7 (owned by s1)
+ACTUAL The full detail page for request 7 renders, with the owner&#39;s name.
+EXPECTED 404 not-found page, per TC-04.
+Severity Critical (personal data exposure, RA 10173)
+Priority P1 (blocks the Round 2 showcase)
+Traces to NFR-02, TC-04
+Evidence docs/evidence/DEF-014.png
+Assigned &lt;name&gt;
+Status Open | Fixed (commit) | Deferred (reason) | Won&#39;t fix (reason)
+Retest &lt;date&gt;, &lt;result&gt;, &lt;tester&gt;
+Triage exercise log (step 9)
+These fifteen defects were logged against another group&#39;s Campus Document Request System three
+days before its Round 2 showcase. That group has 16 hours of fixing time across three members. The
+estimates are the developer&#39;s own.
+Assign severity and priority to each defect. Order them for the 16-hour window, show a running total of
+hours, and draw a line where the hours run out. Justify each deferral in one sentence and say what goes
+in Known issues.
+ID Defect Where it shows Estimate (h)
+H-01 A student can open any other student&#39;s request
+by changing the id in the URL
+
+/requests/:id 2
+
+H-02 The login page heading reads &quot;Registar Office&quot; /login 0.25
+H-03 The monthly report crashes with a 500 error when
+a month has no requests; only the office head
+uses it, at month end
+
+/admin/reports/month
+ly
+
+3
+
+H-04 Failed login attempts write the typed password to
+the server log
+
+Server log 1
+
+H-05 The request form has no CSRF token; a saved copy
+of the form submits successfully from another site
+
+/requests/new 2
+
+H-06 Request status is shown by colour alone; the pills
+carry no text
+
+/requests 1.5
+
+H-07 Pressing F5 after submitting files a second,
+identical request
+
+/requests 1.5
+
+H-08 In the CSV export, names with ñ appear garbled
+when opened in Excel
+
+/admin/export 2
+
+H-09 The staff queue takes 9 seconds to load with 500
+requests; NFR-01 requires 2 seconds
+
+/admin/queue 4
+
+H-10 The stylesheet removes focus outlines on every
+page
+
+All pages 0.5
+
+H-11 When the database is unreachable, the page
+shows the full stack trace with file paths and the
+database user
+
+All pages 1
+
+H-12 Logout is a GET link, so any page can log the user
+out with an image tag
+
+Navigation bar 1
+
+H-13 A long purpose pushes the request table off the
+screen on phones
+
+/requests 1
+
+H-14 The staff queue shows submission times 8 hours
+behind (UTC instead of Philippine time)
+
+/admin/queue 2
+
+H-15 Bulk import of student accounts fails for files over
+1,000 rows; the feature is planned for next
+semester and is not shown at the showcase
+
+/admin/import 5
+
+The estimates add up to 27.75 hours, so at least 11.75 hours must be deferred. There is no single correct
+answer — the marks are for the reasoning: severity and priority recorded separately, data exposure and
+security before cosmetics, and honest Known-issues entries for what is left.
+Submission and rubric
+Deliverables
+• ☐ docs/testing/test-cases.md — at least 15 cases, every Must requirement covered, all four
+categories present
+• ☐ Every case executed, with Actual, Result, and an evidence file in docs/evidence/
+• ☐ AI-code test cases — at least one per generated feature in your AI log
+• ☐ docs/testing/defect-log.md — every failure in the DEF format, with severity and priority
+• ☐ docs/testing/triage.md — the triage exercise, ordered, with deferrals justified
+• ☐ Every Critical and P1 defect fixed through a pull request and retested
+How to turn in
+
+Push everything to your group repository on GitHub. In Google Classroom, each member attaches the
+repository link and clicks Turn in. Files on a laptop or in a chat message are not accepted.
+How this laboratory is graded
+Laboratory 14 has no separate score. Its work is graded in two places:
+In Laboratory Task 5 (after Week 15) — 12 of 60 points
+Criterion Pts Excellent Proficient Developing Beginning
+15 manual
+test cases
+traced to
+requirements
+
+8 8 — 15 or more; every Must
+covered; exact data; one
+precise expected result each;
+every case cites a
+requirement; all executed
+with evidence
+
+6 — 15 or
+more, but one
+or two Musts
+uncovered, or
+a few cases
+vague or
+without
+evidence
+
+3 — 10–14
+cases, or
+many
+untraced,
+vague, or
+not
+executed
+
+0 — Fewer
+than 10
+
+All four
+categories
+present
+
+4 4 — Boundary, negative,
+security, and accessibility
+each present and testing
+what the label claims
+
+3 — Three
+correct
+
+2 — Two
+correct
+
+0 — One or
+none
+
+In the Laboratory 17 rubric (Week 17 sprint review) — 8 of 40 points
+Criterion Pts Excellent Proficient Developing Beginning
+Defect
+management,
+Weeks 14–17
+
+8 8 — Defect log current;
+triage exercise ordered
+within 16 hours with each
+deferral justified; every
+Critical and P1 closed and
+retested; tests green on main
+
+6 — One
+Critical or P1
+open with a
+plan, or triage
+justifications
+thin
+
+3 — Several
+Critical or P1
+open, or the
+log not kept
+up
+
+0 — No
+defect log
+
+Recap — answer in your own words
+1. Distinguish error, defect, and failure, with one example of each from your system.
+2. Give an example from your system at each of the four testing levels (unit, integration, system,
+acceptance).
+3. Why does every test case cite a requirement?
+4. Give a low-severity, high-priority defect and explain why it is both.
+5. What makes a defect report reproducible?
+6. Why do AI-generated features need tests written by you, from the requirement?

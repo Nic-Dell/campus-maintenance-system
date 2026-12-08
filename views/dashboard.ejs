@@ -2,7 +2,7 @@
 <main class="page-wrap">
   <% if (notice) { %><div class="alert alert-<%= notice.type %>"><%= notice.message %></div><% } %>
   <section class="welcome-row">
-    <div><span class="eyebrow"><%= staffView ? 'CAMPUS OPERATIONS' : 'REQUEST STATUS' %></span><h1><%= staffView ? technicianView ? 'Technical work queue' : 'Maintenance overview' : `Hello, ${user.full_name.split(' ')[0]}.` %></h1><p><%= technicianView ? 'Accept open campus requests that match your maintenance specialties, then record work updates.' : staffView ? 'Review maintenance requests, service targets, and work updates.' : 'Review your submitted campus requests and maintenance updates.' %></p></div>
+    <div><span class="eyebrow"><%= adminView ? 'REQUEST OVERVIEW' : staffView ? 'CAMPUS OPERATIONS' : 'REQUEST STATUS' %></span><h1><%= adminView ? 'Campus requests' : staffView ? technicianView ? 'Technical work queue' : 'Maintenance overview' : `Hello, ${user.full_name.split(' ')[0]}.` %></h1><p><%= adminView ? 'View submitted campus maintenance requests and their evidence and timelines.' : technicianView ? 'Accept open campus requests that match your maintenance specialties, then record work updates.' : staffView ? 'Review maintenance requests, service targets, and work updates.' : 'Review your submitted campus requests and maintenance updates.' %></p></div>
     <% if (requestCta) { %><a href="/requests/new" class="btn btn-primary request-cta"><span class="plus-mark">＋</span> Campus Request</a><% } %>
   </section>
 
@@ -41,14 +41,24 @@
 
   <section class="requests-section">
     <div class="section-heading"><div><span class="eyebrow">THE DETAILS</span><h2><%= technicianView ? 'Requests for your specialties' : staffView ? 'Campus requests' : 'Your campus requests' %></h2></div><span class="result-count"><%= requests.length %><%= requests.length === 100 ? '+' : '' %> shown</span></div>
+    <% if (adminView) { %>
+      <form action="/dashboard" method="GET" class="request-period-filter" aria-label="Filter campus requests by date">
+        <input type="hidden" name="q" value="<%= search %>">
+        <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+        <% [{ value: 'all', label: 'All' }, { value: 'new', label: 'New' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }].forEach((option) => { %>
+          <button type="submit" name="period" value="<%= option.value %>" class="btn <%= period === option.value ? 'btn-primary' : 'btn-filter' %>" aria-pressed="<%= period === option.value ? 'true' : 'false' %>"><%= option.label %></button>
+        <% }) %>
+      </form>
+    <% } %>
     <form action="/dashboard" method="GET" class="filter-bar">
+      <input type="hidden" name="period" value="<%= period %>">
       <div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" name="q" value="<%= search %>" placeholder="Search location, category or title…" aria-label="Search requests"></div>
       <select name="status" class="form-select filter-select" aria-label="Filter by status">
         <option value="">All statuses</option>
         <% ['Open', 'In Progress', 'Resolved'].forEach((item) => { %><option value="<%= item %>" <%= status === item ? 'selected' : '' %>><%= item %></option><% }) %>
       </select>
       <button class="btn btn-filter" type="submit">Filter</button>
-      <% if (search || status) { %><a class="clear-filter" href="/dashboard">Clear</a><% } %>
+      <% if (search || status) { %><a class="clear-filter" href="/dashboard<%= adminView && period !== 'all' ? `?period=${period}` : '' %>">Clear</a><% } %>
     </form>
     <% if (requests.length) { %>
       <div class="request-list">
@@ -62,8 +72,29 @@
         <% }) %>
       </div>
     <% } else { %>
-      <div class="empty-state"><span class="empty-illustration">⌂</span><h3><%= search || status ? 'No matching requests' : technicianView ? 'No matching requests yet' : 'Nothing needs fixing. Yet.' %></h3><p><%= search || status ? 'Try a different search or clear your filters.' : technicianView ? 'Open requests in your specialties will appear here. Manage your specialties from your profile.' : staffView ? 'New campus requests will show up here.' : 'When something around campus needs attention, this is where your request will live.' %></p><% if (!search && !status && requestCta) { %><a class="btn btn-primary" href="/requests/new">Submit a campus request</a><% } else if (technicianView && !requests.length) { %><a class="btn btn-primary" href="/profile">Review your specialties</a><% } %></div>
+      <div class="empty-state"><span class="empty-illustration">⌂</span><h3><%= search || status || period !== 'all' ? 'No matching requests' : technicianView ? 'No matching requests yet' : 'Nothing needs fixing. Yet.' %></h3><p><%= search || status || period !== 'all' ? 'Try a different search or clear your filters.' : technicianView ? 'Open requests in your specialties will appear here. Manage your specialties from your profile.' : staffView ? 'New campus requests will show up here.' : 'When something around campus needs attention, this is where your request will live.' %></p><% if (!search && !status && period === 'all' && requestCta) { %><a class="btn btn-primary" href="/requests/new">Submit a campus request</a><% } else if (technicianView && !requests.length) { %><a class="btn btn-primary" href="/profile">Review your specialties</a><% } %></div>
     <% } %>
   </section>
 </main>
+<script>
+  (() => {
+    const scrollKey = 'dashboard-scroll-position';
+    const savedPosition = sessionStorage.getItem(scrollKey);
+    if (savedPosition !== null) {
+      sessionStorage.removeItem(scrollKey);
+      const position = Number(savedPosition);
+      if (Number.isFinite(position)) {
+        window.addEventListener('load', () => {
+          requestAnimationFrame(() => window.scrollTo(0, position));
+        }, { once: true });
+      }
+    }
+
+    document.querySelectorAll('.request-period-filter, .filter-bar').forEach((form) => {
+      form.addEventListener('submit', () => {
+        sessionStorage.setItem(scrollKey, String(window.scrollY));
+      });
+    });
+  })();
+</script>
 <%- include('partials/footer') %>

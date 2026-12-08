@@ -16,8 +16,9 @@
     <form action="/profile" method="POST" enctype="multipart/form-data">
       <label class="field-label" for="full_name">Full name</label>
       <input id="full_name" name="full_name" type="text" class="form-control" value="<%= values.full_name || '' %>" minlength="2" maxlength="80" autocomplete="name" required>
-      <label class="field-label mt-3" for="email">Campus email</label>
-      <input id="email" name="email" type="email" class="form-control" value="<%= values.email || '' %>" maxlength="254" autocomplete="email" required>
+      <label class="field-label mt-3" for="email">Email address</label>
+      <input id="email" name="email" type="email" class="form-control" value="<%= values.email || '' %>" maxlength="254" autocomplete="email" pattern="<%= user.role === 'staff' ? '[^@\\s]+@[gG][mM][aA][iI][lL]\\.[cC][oO][m]' : ['student', 'faculty'].includes(user.role) ? '[^@\\s]+@[mM][yY]\\.[eE][dD][uU]\\.[pP][hH]' : '' %>" required>
+      <% if (['student', 'faculty'].includes(user.role)) { %><small class="profile-help">Use your @my.edu.ph email address.</small><% } else if (user.role === 'staff') { %><small class="profile-help">Use your @gmail.com email address.</small><% } %>
       <label class="field-label mt-3" for="profile_image">Profile photo <span class="optional-label">Optional · JPEG, PNG, or WebP · max 5 MB</span></label>
       <input id="profile_image" name="profile_image" type="file" class="form-control image-upload" accept="image/jpeg,image/png,image/webp">
       <% if (user.role === 'staff') { %>

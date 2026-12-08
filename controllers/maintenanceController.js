@@ -39,6 +39,13 @@ const validLocations = [
 
 exports.getDashboard = async (req, res) => {
   const search = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+  const adminView = req.session.user.role === 'admin';
+  const requestedPeriod = typeof req.query.period === 'string'
+    ? req.query.period.trim().toLowerCase()
+    : '';
+  const period = adminView && ['all', 'new', 'month', 'year'].includes(requestedPeriod)
+    ? requestedPeriod
+    : 'all';
   const requestedStatus = typeof req.query.status === 'string' ? req.query.status.trim() : '';
   const status = maintenance.STATUSES.find(
     (candidate) => candidate.toLowerCase() === requestedStatus.toLowerCase()
@@ -54,7 +61,8 @@ exports.getDashboard = async (req, res) => {
       role: req.session.user.role,
       categories,
       search,
-      status
+      status,
+      period
     }),
     maintenance.getDashboardStats(req.session.user.id, staffView),
     maintenance.getPulse(),
@@ -67,7 +75,9 @@ exports.getDashboard = async (req, res) => {
     slaStats,
     search,
     status,
+    period,
     staffView,
+    adminView,
     technicianView: req.session.user.role === 'staff',
     requestCta: ['student', 'faculty'].includes(req.session.user.role)
   });
@@ -167,7 +177,7 @@ exports.getRequest = async (req, res) => {
   return res.render('request-detail', {
     request,
     updates,
-    staffView,
+    staffView: req.session.user.role === 'staff',
     canGiveFeedback: Number(request.created_by) === Number(req.session.user.id) &&
       request.status === 'Resolved',
     canClaim: canReviewUnassigned && request.status === 'Open',

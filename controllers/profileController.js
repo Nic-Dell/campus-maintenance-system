@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const accounts = require('../models/accounts');
 const maintenance = require('../models/maintenance');
+const { isValidEmailForRole } = require('../utils/email');
 const {
   identifyImage,
   storeImage,
@@ -77,8 +78,12 @@ exports.postProfile = async (req, res) => {
       !/^[\p{L}\p{M} .'-]+$/u.test(values.full_name)) {
     return fail('Enter a name between 2 and 80 characters using letters, spaces, apostrophes, periods, or hyphens.');
   }
-  if (values.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-    return fail('Enter a valid campus email address.');
+  if (!isValidEmailForRole(values.email, req.session.user.role)) {
+    const emailDomain = req.session.user.role === 'staff' ? 'gmail.com' : 'my.edu.ph';
+    const emailMessage = ['student', 'faculty', 'staff'].includes(req.session.user.role)
+      ? `Use an email address ending in @${emailDomain}.`
+      : 'Enter a valid campus email address.';
+    return fail(emailMessage);
   }
   if (selectedCategories.some((category) => !maintenance.CATEGORIES.includes(category))) {
     return fail('Choose only valid maintenance specialties.');
