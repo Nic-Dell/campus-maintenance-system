@@ -5,6 +5,7 @@
   <section class="form-card">
     <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
     <form action="/requests" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label class="field-label" for="title">Give it a short title</label>
       <input id="title" name="title" type="text" class="form-control" placeholder="e.g. Flickering lights in the study room" value="<%= values.title || '' %>" minlength="5" maxlength="100" required>
       <div class="form-row">

@@ -8,6 +8,7 @@ const {
   getImageContentType
 } = require('../middleware/imageUploads');
 const path = require('node:path');
+const { validateMaintenanceRequest } = require('../utils/maintenanceRequestValidation');
 
 const isStaff = (user) => ['staff', 'admin'].includes(user.role);
 const validId = (value) => /^\d+$/.test(value) && Number(value) > 0;
@@ -94,11 +95,13 @@ exports.getNewRequest = (req, res) => {
 };
 
 exports.postRequest = async (req, res) => {
-  const values = {};
-  for (const field of ['title', 'category', 'building', 'room', 'priority', 'description']) {
-    values[field] = typeof req.body[field] === 'string' ? req.body[field].trim() : '';
-  }
-  const fail = (message) => res.status(400).render('request-form', {
+  const validation = validateMaintenanceRequest(req.body, {
+    categories: maintenance.CATEGORIES,
+    priorities: maintenance.PRIORITIES,
+    buildings: validLocations
+  });
+  const { value: values } = validation;
+  const fail = (message, status = 422) => res.status(status).render('request-form', {
     error: message,
     values,
     categories: maintenance.CATEGORIES,
@@ -106,28 +109,13 @@ exports.postRequest = async (req, res) => {
     buildings: validLocations
   });
 
-  if (req.imageUploadError) return fail(req.imageUploadError);
-  if (values.title.length < 5 || values.title.length > 100) {
-    return fail('Add a clear title between 5 and 100 characters.');
-  }
-  if (!maintenance.CATEGORIES.includes(values.category)) {
-    return fail('Choose a valid maintenance category.');
-  }
-  if (!validLocations.includes(values.building)) {
-    return fail('Choose a campus building from the list.');
-  }
-  if (values.room.length > 40) return fail('Room or area must be 40 characters or fewer.');
-  if (!maintenance.PRIORITIES.includes(values.priority)) {
-    return fail('Choose a valid priority.');
-  }
-  if (values.description.length < 20 || values.description.length > 2000) {
-    return fail('Describe the issue in 20 to 2,000 characters so the team can investigate.');
-  }
+  if (req.imageUploadError) return fail(req.imageUploadError, 400);
+  if (!validation.valid) return fail(validation.errors[0]);
 
   const reportFile = req.files && req.files.report_image && req.files.report_image[0];
   const reportType = reportFile && identifyImage(reportFile.buffer);
   if (reportFile && (!reportType || reportType.mimeType !== reportFile.mimetype)) {
-    return fail('The area photo must be a valid JPEG, PNG, or WebP image.');
+    return fail('The area photo must be a valid JPEG, PNG, or WebP image.', 400);
   }
   const reportImage = reportFile ? await storeImage(reportFile) : null;
   let createdRequest;
@@ -144,7 +132,7 @@ exports.postRequest = async (req, res) => {
       ? `Request #${id} has been submitted and scheduled with ${assigneeName}.`
       : `Request #${id} has been submitted. It will remain in the category queue until an eligible technician is available.`
   };
-  return res.redirect(`/requests/${id}`);
+  return res.redirect(303, `/requests/${id}`);
 };
 
 exports.getRequest = async (req, res) => {

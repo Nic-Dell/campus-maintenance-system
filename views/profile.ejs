@@ -14,6 +14,7 @@
       <div><dt>Verification</dt><dd><span class="verification-status verification-<%= user.verification_status.toLowerCase() %>"><%= user.verification_status %></span></dd></div>
     </dl>
     <form action="/profile" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label class="field-label" for="full_name">Full name</label>
       <input id="full_name" name="full_name" type="text" class="form-control" value="<%= values.full_name || '' %>" minlength="2" maxlength="80" autocomplete="name" required>
       <label class="field-label mt-3" for="email">Email address</label>

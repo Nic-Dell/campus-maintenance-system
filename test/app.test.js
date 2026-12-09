@@ -52,14 +52,49 @@ function client() {
   let cookie = '';
   return async (url, options = {}) => {
     const headers = new Headers(options.headers || {});
+    const updateCookie = (response) => {
+      const setCookie = response.headers.get('set-cookie');
+      if (setCookie) cookie = setCookie.split(';', 1)[0];
+    };
+    if (options.method === 'POST') {
+      const requestUrl = new URL(url, baseUrl);
+      let csrfPath = requestUrl.pathname;
+      if (csrfPath === '/requests') csrfPath = '/requests/new';
+      else if (csrfPath === '/logout') csrfPath = '/dashboard';
+      else if (/^\/admin\/verifications\/\d+$/.test(csrfPath)) csrfPath = '/admin/verifications';
+      else if (/^\/requests\/\d+\/(?:accept|delete|feedback|status)$/.test(csrfPath)) {
+        csrfPath = csrfPath.replace(/\/(?:accept|delete|feedback|status)$/, '');
+      }
+
+      const csrfHeaders = new Headers();
+      if (cookie) csrfHeaders.set('Cookie', cookie);
+      const csrfPage = await fetch(`${baseUrl}${csrfPath}`, {
+        headers: csrfHeaders,
+        redirect: 'manual'
+      });
+      updateCookie(csrfPage);
+      const csrfMatch = (await csrfPage.text()).match(/name="_csrf" value="([^"]+)"/);
+      if (!csrfMatch) throw new Error(`No CSRF token found on ${csrfPath} (status ${csrfPage.status})`);
+      if (options.body instanceof FormData) {
+        const body = new FormData();
+        body.set('_csrf', csrfMatch[1]);
+        for (const [name, value] of options.body.entries()) {
+          if (name !== '_csrf') body.append(name, value);
+        }
+        options.body = body;
+      } else if (options.body instanceof URLSearchParams) {
+        options.body.set('_csrf', csrfMatch[1]);
+      } else {
+        throw new Error(`Unsupported POST body for CSRF token on ${url}`);
+      }
+    }
     if (cookie) headers.set('Cookie', cookie);
     const response = await fetch(`${baseUrl}${url}`, {
       ...options,
       headers,
       redirect: 'manual'
     });
-    const setCookie = response.headers.get('set-cookie');
-    if (setCookie) cookie = setCookie.split(';', 1)[0];
+    updateCookie(response);
     return response;
   };
 }
@@ -275,7 +310,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.equal(plumberLogin.status, 302);
 
   const invalidRequest = await visitor('/requests', form({ title: 'x' }));
-  assert.equal(invalidRequest.status, 400);
+  assert.equal(invalidRequest.status, 422);
 
   const requestFields = (title) => ({
     title,
@@ -289,7 +324,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     ...requestFields('Request with an obsolete location'),
     building: 'Engineering Hall'
   }));
-  assert.equal(obsoleteCampusLocation.status, 400);
+  assert.equal(obsoleteCampusLocation.status, 422);
   assert.match(await obsoleteCampusLocation.text(), /Choose a campus building from the list/);
   const invalidImage = await visitor('/requests', multipart(
     requestFields('Invalid image request'),
@@ -303,7 +338,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     category: 'Cleaning',
     building: 'CSPC Chapel'
   }, { report_image: maximumSizeImage }));
-  assert.equal(maximumSizeRequest.status, 302);
+  assert.equal(maximumSizeRequest.status, 303);
   const maximumSizeRequestId = Number(maximumSizeRequest.headers.get('location').split('/').pop());
   assert.ok((await db.get(
     'SELECT report_image FROM maintenance_requests WHERE id = ?',
@@ -321,7 +356,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     requestFields('Leaking study-room sink'),
     { report_image: samplePng }
   ));
-  assert.equal(firstRequest.status, 302);
+  assert.equal(firstRequest.status, 303);
   const firstRequestPath = firstRequest.headers.get('location');
   const firstId = Number(firstRequestPath.split('/').pop());
   const savedReport = await db.get(
@@ -362,7 +397,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.match(dashboardHtml, /College of Engineering and Architecture - Acad I/);
 
   const secondRequest = await visitor('/requests', form(requestFields('Another leaking sink')));
-  assert.equal(secondRequest.status, 302);
+  assert.equal(secondRequest.status, 303);
   const secondId = Number(secondRequest.headers.get('location').split('/').pop());
   await db.run("UPDATE maintenance_requests SET due_at = datetime('now', '-1 hour') WHERE id = ?", [secondId]);
   await db.run(
@@ -414,7 +449,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     category: 'Electrical',
     priority: 'Urgent'
   }));
-  assert.equal(electricalRequest.status, 302);
+  assert.equal(electricalRequest.status, 303);
   const electricalId = Number(electricalRequest.headers.get('location').split('/').pop());
   const privateRequest = await otherUser(`/requests/${firstId}`);
   assert.equal(privateRequest.status, 403);
@@ -728,7 +763,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     category: 'Electrical',
     priority: 'Normal'
   }));
-  assert.equal(activeTechnicianWork.status, 302);
+  assert.equal(activeTechnicianWork.status, 303);
   const activeTechnicianRequestId = Number(activeTechnicianWork.headers.get('location').split('/').pop());
   assert.equal(Number((await db.get(
     'SELECT assigned_to FROM maintenance_requests WHERE id = ?',
@@ -752,7 +787,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     category: 'Electrical',
     priority: 'Normal'
   }));
-  assert.equal(automaticallyAssigned.status, 302);
+  assert.equal(automaticallyAssigned.status, 303);
   const automaticallyAssignedId = Number(automaticallyAssigned.headers.get('location').split('/').pop());
   const scheduledRequest = await db.get(
     'SELECT assigned_to FROM maintenance_requests WHERE id = ?',

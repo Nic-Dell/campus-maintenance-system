@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
-const db = require('./config/db');
+const csrf = require('./middleware/csrf');
 
 const app = express();
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex');
@@ -34,10 +34,15 @@ app.use(session({
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.notice = req.session.notice || null;
+  if (!req.session.csrfToken) req.session.csrfToken = csrf.createToken();
+  res.locals.csrfToken = req.session.csrfToken;
   res.locals.currentPage = req.path === '/requests/new'
     ? 'new-request'
     : req.path === '/profile' ? 'profile' : '';
   delete req.session.notice;
+  if (req.method === 'POST' && !req.is('multipart/form-data')) {
+    return csrf.verifyToken(req, res, next);
+  }
   next();
 });
 
@@ -62,17 +67,5 @@ app.use((err, req, res, next) => {
     message: 'The request could not be completed. Please try again.'
   });
 });
-
-const PORT = Number(process.env.PORT) || 3000;
-if (require.main === module) {
-  db.ready.then(() => {
-    app.listen(PORT, () => {
-      console.log(`Campus Maintenance System running on http://localhost:${PORT}`);
-    });
-  }).catch((err) => {
-    console.error('Unable to initialize the database:', err);
-    process.exitCode = 1;
-  });
-}
 
 module.exports = app;

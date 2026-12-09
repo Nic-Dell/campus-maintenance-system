@@ -10,6 +10,7 @@
     <div class="auth-card-heading"><span class="eyebrow">GET STARTED</span><h2>Create your account</h2><p>Join your campus maintenance community.</p></div>
     <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
     <form action="/register" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label class="field-label" for="full_name">Full name</label>
       <input id="full_name" name="full_name" type="text" class="form-control" placeholder="Your full name" value="<%= values.full_name || '' %>" minlength="2" maxlength="80" autocomplete="name" required>
       <label class="field-label mt-3" for="email">Email address</label>

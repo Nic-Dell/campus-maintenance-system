@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const csrf = require('./csrf');
 
 async function requireAcceptedAccount(req, res, next) {
   try {
@@ -11,9 +12,11 @@ async function requireAcceptedAccount(req, res, next) {
       return next();
     }
     await new Promise((resolve, reject) => {
-      req.session.destroy((err) => err ? reject(err) : resolve());
+      req.session.regenerate((err) => err ? reject(err) : resolve());
     });
-    res.clearCookie('campus.sid');
+    req.session.csrfToken = csrf.createToken();
+    res.locals.user = null;
+    res.locals.csrfToken = req.session.csrfToken;
     return res.status(403).render('login', {
       error: 'Your account is no longer approved. Contact the campus administrator for assistance.',
       values: {}

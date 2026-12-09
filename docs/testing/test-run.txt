@@ -1,0 +1,87 @@
+
+> campusmaintenancesystem@1.0.0 test
+> vitest run --reporter=verbose
+
+◇ injected env (4) from .env.test
+
+ RUN  v4.1.12 C:/xampp/htdocs/CampusMaintenanceSystem
+
+stderr | tests/routes.test.js
+◇ injected env (9) from .env
+
+ ✓ tests/routes.test.js > maintenance routes > lets student s1 read their own request 7 226ms
+ ✓ tests/routes.test.js > maintenance routes > creates a valid request with a 303 redirect when the CSRF token is present 133ms
+ ✓ tests/routes.test.js > maintenance routes > rejects an invalid request with 422 and preserves the submitted description 133ms
+ ✓ tests/routes.test.js > maintenance routes > redirects an anonymous visitor away from the protected request form 7ms
+ ✓ tests/routes.test.js > maintenance routes > denies student s2 access to student s1 request 7 113ms
+ ✓ tests/routes.test.js > maintenance routes > refuses a student access to administrator verification 108ms
+ ✓ tests/routes.test.js > maintenance routes > rejects a state-changing POST without its session CSRF token 111ms
+ ✓ tests/routes.test.js > maintenance routes > keeps the login form usable after an account is revoked 229ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > accepts a complete valid request 4ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > rejects a category outside the allowed list 1ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 4 characters below minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 5 characters at minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 100 characters at maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 101 characters above maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 19 characters below minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 20 characters at minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 2,000 characters at maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 2,001 characters above maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates room length: 40 characters at maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates room length: 41 characters above maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > rejects a building outside the campus list 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > rejects an unsupported priority 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > trims surrounding whitespace before checking limits 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > accepts ñ and apostrophes in free text 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > returns validation errors for a missing body without throwing 0ms
+
+ Test Files  2 passed (2)
+      Tests  25 passed (25)
+   Start at  22:32:53
+   Duration  2.88s (transform 49ms, setup 0ms, import 789ms, tests 1.08s, environment 0ms)
+
+
+===== SECOND CONSECUTIVE VERBOSE RUN =====
+
+
+> campusmaintenancesystem@1.0.0 test
+> vitest run --reporter=verbose
+
+◇ injected env (4) from .env.test
+
+ RUN  v4.1.12 C:/xampp/htdocs/CampusMaintenanceSystem
+
+stderr | tests/routes.test.js
+◇ injected env (9) from .env
+
+ ✓ tests/routes.test.js > maintenance routes > lets student s1 read their own request 7 242ms
+ ✓ tests/routes.test.js > maintenance routes > creates a valid request with a 303 redirect when the CSRF token is present 147ms
+ ✓ tests/routes.test.js > maintenance routes > rejects an invalid request with 422 and preserves the submitted description 136ms
+ ✓ tests/routes.test.js > maintenance routes > redirects an anonymous visitor away from the protected request form 6ms
+ ✓ tests/routes.test.js > maintenance routes > denies student s2 access to student s1 request 7 119ms
+ ✓ tests/routes.test.js > maintenance routes > refuses a student access to administrator verification 109ms
+ ✓ tests/routes.test.js > maintenance routes > rejects a state-changing POST without its session CSRF token 107ms
+ ✓ tests/routes.test.js > maintenance routes > keeps the login form usable after an account is revoked 223ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > accepts a complete valid request 2ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > rejects a category outside the allowed list 1ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 4 characters below minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 5 characters at minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 100 characters at maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates title length: 101 characters above maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 19 characters below minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 20 characters at minimum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 2,000 characters at maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates description length: 2,001 characters above maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates room length: 40 characters at maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > validates room length: 41 characters above maximum 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > rejects a building outside the campus list 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > rejects an unsupported priority 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > trims surrounding whitespace before checking limits 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > accepts ñ and apostrophes in free text 0ms
+ ✓ tests/validation.test.js > validateMaintenanceRequest > returns validation errors for a missing body without throwing 0ms
+
+ Test Files  2 passed (2)
+      Tests  25 passed (25)
+   Start at  22:32:58
+   Duration  2.57s (transform 36ms, setup 0ms, import 620ms, tests 1.11s, environment 0ms)
+
