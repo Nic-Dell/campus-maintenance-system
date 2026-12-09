@@ -130,7 +130,11 @@ From PowerShell in the project directory, start UniFix:
 npm.cmd start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run the automated workflow tests with `npm.cmd test`.
+`npm start` runs `server.js`; `app.js` exports the Express application for test tools. Open [http://localhost:3000](http://localhost:3000).
+
+Run the isolated unit and route tests with `npm.cmd test`. The earlier end-to-end workflow suite is available through `npm.cmd run test:integration`.
+
+The Vitest setup forces `DB_DRIVER=sqlite` and creates a uniquely named temporary database under the operating-system temp directory. It seeds invented accounts and records, then removes the database after the run. It does not connect to the configured MySQL database. `.env.test` is ignored; `.env.test.example` contains only test settings.
 
 ## User accounts
 
@@ -159,6 +163,7 @@ Campus SLA Watch uses initial targets of Urgent: 24 hours, High: 72 hours, Norma
 
 - Public registration accepts student, faculty, and technical-team roles and requires a unique 4-32 digit campus ID. Students and faculty are accepted immediately. Technical-team accounts must select one or more specialties and remain Pending until an administrator marks them Verifying, Accepted, or Rejected. Only Accepted accounts can sign in; the administrator verification queue contains technicians only.
 - Request pages require a session. Students/instructors/faculty can access only their own requests; technicians can access only requests in their specialties or assigned to them; administrators can access the campus queue.
+- State-changing POST forms include a session-bound CSRF token. URL-encoded and multipart submissions are checked on the server.
 - All database writes use bound SQL parameters; submitted values are checked server-side, and EJS escapes interpolated text by default.
 - Sessions use an HTTP-only, same-site cookie, regenerate after sign-in, and expire after eight hours. Set `NODE_ENV=production` when deploying behind HTTPS.
 - The default Express MemoryStore is for a single-process classroom demonstration, not a production multi-instance deployment. Configure a durable session store before production use.
@@ -167,9 +172,12 @@ Campus SLA Watch uses initial targets of Urgent: 24 hours, High: 72 hours, Norma
 
 ```text
 app.js
+server.js
 config/db.js
 .env.example
+.env.test.example
 package.json
+vitest.config.js
 README.md
 REQUIREMENTS.md
 INSTRUCTIONS.txt
@@ -183,6 +191,7 @@ controllers/
   profileController.js
 middleware/
   auth.js
+  csrf.js
   imageUploads.js
 models/maintenance.js
 models/accounts.js
@@ -204,6 +213,11 @@ views/
   partials/
 test/
   app.test.js
+tests/
+  helpers/session.js
+  setup/reset-test-db.js
+  routes.test.js
+  validation.test.js
 ```
 
 ## Team members

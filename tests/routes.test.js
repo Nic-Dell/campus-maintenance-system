@@ -1,0 +1,99 @@
+const request = require('supertest');
+const app = require('../app');
+const db = require('../config/db');
+const { csrfFrom, loginAs } = require('./helpers/session');
+
+const validRequest = {
+  title: 'Leaking sink',
+  category: 'Plumbing',
+  building: 'Administration Building',
+  room: 'Room 101',
+  priority: 'Normal',
+  description: 'The sink leaks below the basin.'
+};
+
+afterAll(async () => {
+  await db.close();
+});
+
+describe('maintenance routes', () => {
+  it('lets student s1 read their own request 7', async () => {
+    const student = await loginAs('s1@my.edu.ph');
+    const response = await student.get('/requests/7');
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('Fixture owned by student one');
+  });
+
+  it('creates a valid request with a 303 redirect when the CSRF token is present', async () => {
+    const student = await loginAs('s1@my.edu.ph');
+    const csrfToken = await csrfFrom(student, '/requests/new');
+    const response = await student.post('/requests').type('form').send({
+      ...validRequest,
+      _csrf: csrfToken
+    });
+    expect(response.status).toBe(303);
+    expect(response.headers.location).toMatch(/^\/requests\/\d+$/);
+  });
+
+  it('rejects an invalid request with 422 and preserves the submitted description', async () => {
+    const student = await loginAs('s1@my.edu.ph');
+    const csrfToken = await csrfFrom(student, '/requests/new');
+    const response = await student.post('/requests').type('form').send({
+      ...validRequest,
+      description: 'short',
+      _csrf: csrfToken
+    });
+    expect(response.status).toBe(422);
+    expect(response.text).toContain('Describe the issue in 20 to 2,000 characters');
+    expect(response.text).toContain('short</textarea>');
+  });
+
+  it('redirects an anonymous visitor away from the protected request form', async () => {
+    const response = await request(app).get('/requests/new');
+    expect([302, 303]).toContain(response.status);
+    expect(response.headers.location).toBe('/login');
+  });
+
+  it('denies student s2 access to student s1 request 7', async () => {
+    const student = await loginAs('s2@my.edu.ph');
+    const response = await student.get('/requests/7');
+    expect(response.status).toBe(403);
+    expect(response.text).not.toContain('scholarship application request details');
+  });
+
+  it('refuses a student access to administrator verification', async () => {
+    const student = await loginAs('s1@my.edu.ph');
+    const response = await student.get('/admin/verifications');
+    expect(response.status).toBe(403);
+  });
+
+  it('rejects a state-changing POST without its session CSRF token', async () => {
+    const student = await loginAs('s1@my.edu.ph');
+    const response = await student.post('/requests').type('form').send(validRequest);
+    expect(response.status).toBe(403);
+    expect(response.text).toContain('Request could not be verified');
+  });
+
+  it('keeps the login form usable after an account is revoked', async () => {
+    const student = await loginAs('s1@my.edu.ph');
+    await db.run("UPDATE users SET verification_status = 'Rejected' WHERE id = ?", [1]);
+
+    try {
+      const revokedResponse = await student.get('/dashboard');
+      expect(revokedResponse.status).toBe(403);
+      expect(revokedResponse.text).toContain('Your account is no longer approved');
+
+      const csrfToken = revokedResponse.text.match(/name="_csrf" value="([^"]+)"/)[1];
+      const loginResponse = await student.post('/login').type('form').send({
+        _csrf: csrfToken,
+        email: 's1@my.edu.ph',
+        password: 'test-password'
+      });
+      expect(loginResponse.status).toBe(403);
+      expect(loginResponse.text).toContain('Your account verification was rejected');
+      expect(loginResponse.text).not.toContain('Request could not be verified');
+    } finally {
+      await db.run("UPDATE users SET verification_status = 'Accepted' WHERE id = ?", [1]);
+    }
+  });
+});

@@ -21,6 +21,7 @@
             </div>
             <span class="verification-status verification-<%= account.verification_status.toLowerCase() %>"><%= account.verification_status %></span>
             <form action="/admin/verifications/<%= account.id %>" method="POST" class="verification-actions">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-filter" type="submit" name="status" value="Verifying">Mark verifying</button>
               <button class="btn btn-primary" type="submit" name="status" value="Accepted" <%= account.unique_id ? '' : 'disabled title="Cannot accept: campus ID is not on file"' %>>Accept</button>
               <button class="btn btn-reject" type="submit" name="status" value="Rejected">Reject</button>

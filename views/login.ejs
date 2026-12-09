@@ -11,6 +11,7 @@
     <% if (notice) { %><div class="alert alert-<%= notice.type %>"><%= notice.message %></div><% } %>
     <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
     <form action="/login" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label class="field-label" for="email">Campus email</label>
       <input id="email" name="email" type="email" class="form-control" placeholder="you@campus.edu" value="<%= values.email || '' %>" autocomplete="username" maxlength="254" required>
       <label class="field-label mt-3" for="password">Password</label>
