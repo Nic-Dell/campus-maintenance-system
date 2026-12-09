@@ -6,9 +6,9 @@ const {
   identifyImage,
   storeImage,
   removeImages,
-  getImageContentType
+  getImageContentType,
+  readImage
 } = require('../middleware/imageUploads');
-const path = require('node:path');
 
 function stringField(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -136,14 +136,15 @@ exports.getProfileImage = async (req, res) => {
       message: 'There is no profile photo available.'
     });
   }
-  res.set('Cache-Control', 'private, no-store');
-  res.set('X-Content-Type-Options', 'nosniff');
-  return res.sendFile(path.join(db.uploadsDirectory, filename), {
-    headers: { 'Content-Type': contentType }
-  }, (err) => {
-    if (err && !res.headersSent) return res.status(404).render('error', {
+  const image = await readImage(filename);
+  if (!image) {
+    return res.status(404).render('error', {
       title: 'Photo not found',
       message: 'There is no profile photo available.'
     });
-  });
+  }
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.type(contentType);
+  return res.send(image);
 };

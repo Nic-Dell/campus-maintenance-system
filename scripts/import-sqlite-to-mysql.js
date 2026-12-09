@@ -10,6 +10,7 @@ process.env.DB_DRIVER = 'mysql';
 process.env.DB_SKIP_ADMIN_SEED = '1';
 
 const db = require('../config/db');
+const mysqlConfig = require('../config/mysql').getMysqlConfig();
 const sourcePath = process.env.SQLITE_IMPORT_PATH || path.join(__dirname, '..', 'data', 'campus-maintenance.sqlite');
 
 function openSqlite(filename) {
@@ -86,16 +87,12 @@ async function main() {
     const [updateCount] = await db.all('SELECT COUNT(*) AS count FROM request_updates');
     if (userCount.count || requestCount.count || updateCount.count) {
       throw new Error(
-        `Target database "${db.databaseName}" is not empty. Import stopped without changing it; choose a new MYSQL_DATABASE or back up and empty the target first.`
+        `Target database "${db.databaseName}" is not empty. Import stopped without changing it; choose a new DB_NAME or back up and empty the target first.`
       );
     }
 
     const connection = await require('mysql2/promise').createConnection({
-      host: process.env.MYSQL_HOST || '127.0.0.1',
-      port: Number(process.env.MYSQL_PORT) || 3306,
-      user: process.env.MYSQL_USER || 'root',
-      password: process.env.MYSQL_PASSWORD || '',
-      database: db.databaseName,
+      ...mysqlConfig,
       charset: 'utf8mb4',
       dateStrings: true
     });

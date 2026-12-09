@@ -1,13 +1,12 @@
 const maintenance = require('../models/maintenance');
 const accounts = require('../models/accounts');
-const db = require('../config/db');
 const {
   identifyImage,
   storeImage,
   removeImages,
-  getImageContentType
+  getImageContentType,
+  readImage
 } = require('../middleware/imageUploads');
-const path = require('node:path');
 const { validateMaintenanceRequest } = require('../utils/maintenanceRequestValidation');
 
 const isStaff = (user) => ['staff', 'admin'].includes(user.role);
@@ -240,16 +239,14 @@ exports.getRequestImage = async (req, res) => {
   if (!contentType || !/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(filename)) {
     return res.status(404).render('error', { title: 'Image not found', message: 'That request image does not exist.' });
   }
+  const image = await readImage(filename);
+  if (!image) {
+    return res.status(404).render('error', { title: 'Image not found', message: 'That request image does not exist.' });
+  }
   res.set('Cache-Control', 'private, no-store');
   res.set('X-Content-Type-Options', 'nosniff');
-  return res.sendFile(path.join(db.uploadsDirectory, filename), {
-    headers: { 'Content-Type': contentType }
-  }, (err) => {
-    if (err && !res.headersSent) return res.status(404).render('error', {
-      title: 'Image not found',
-      message: 'That request image does not exist.'
-    });
-  });
+  res.type(contentType);
+  return res.send(image);
 };
 
 exports.postStatus = async (req, res) => {

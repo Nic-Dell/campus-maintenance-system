@@ -63,7 +63,7 @@
     <ol class="timeline">
       <% updates.forEach((update) => { %><li><span class="timeline-marker"></span><div><strong><%= update.status %></strong><p><%= update.note %></p><small><%= update.actor_name %> · <%= new Date(`${update.created_at.replace(' ', 'T')}Z`).toLocaleString() %></small></div></li><% }) %>
     </ol>
-    <% if (!staffView && request.status === 'Open') { %><form action="/requests/<%= request.id %>/delete" method="POST" class="withdraw-form" onsubmit="return confirm('Withdraw this open request?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-quiet danger-quiet">Withdraw this request</button></form><% } %>
+    <% if (user.role !== 'admin' && !staffView && request.status === 'Open') { %><form action="/requests/<%= request.id %>/delete" method="POST" class="withdraw-form" onsubmit="return confirm('Withdraw this open request?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-quiet danger-quiet">Withdraw this request</button></form><% } %>
   </section>
 </main>
 <% if (staffView) { %>

@@ -2,10 +2,38 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const multer = require('multer');
+const { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } = require('@aws-sdk/client-s3');
 const db = require('../config/db');
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const acceptedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const storageMode = process.env.IMAGE_STORAGE || 'local';
+const objectStorageBucket = process.env.OBJECT_STORAGE_BUCKET;
+
+if (!['local', 's3'].includes(storageMode)) {
+  throw new Error('IMAGE_STORAGE must be either local or s3.');
+}
+
+if (storageMode === 's3' && (
+  !objectStorageBucket ||
+  !process.env.OBJECT_STORAGE_REGION ||
+  !process.env.OBJECT_STORAGE_ACCESS_KEY_ID ||
+  !process.env.OBJECT_STORAGE_SECRET_ACCESS_KEY
+)) {
+  throw new Error('S3 image storage requires a bucket, region, access key, and secret key.');
+}
+
+const objectStorageClient = storageMode === 's3'
+  ? new S3Client({
+    region: process.env.OBJECT_STORAGE_REGION,
+    endpoint: process.env.OBJECT_STORAGE_ENDPOINT || undefined,
+    forcePathStyle: /^(1|true|yes)$/i.test(process.env.OBJECT_STORAGE_FORCE_PATH_STYLE || ''),
+    credentials: {
+      accessKeyId: process.env.OBJECT_STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: process.env.OBJECT_STORAGE_SECRET_ACCESS_KEY
+    }
+  })
+  : null;
 
 const createImageParser = (fields, maxFiles) => multer({
   storage: multer.memoryStorage(),
@@ -74,20 +102,57 @@ async function storeImage(file) {
   if (!image || image.mimeType !== file.mimetype) {
     throw new Error('Images must be valid JPEG, PNG, or WebP files.');
   }
-  await fs.mkdir(db.uploadsDirectory, { recursive: true });
   const filename = `${crypto.randomUUID()}${image.extension}`;
-  await fs.writeFile(path.join(db.uploadsDirectory, filename), file.buffer, { flag: 'wx' });
+  if (storageMode === 's3') {
+    await objectStorageClient.send(new PutObjectCommand({
+      Bucket: objectStorageBucket,
+      Key: filename,
+      Body: file.buffer,
+      ContentType: image.mimeType
+    }));
+  } else {
+    await fs.mkdir(db.uploadsDirectory, { recursive: true });
+    await fs.writeFile(path.join(db.uploadsDirectory, filename), file.buffer, { flag: 'wx' });
+  }
   return filename;
 }
 
 async function removeImages(filenames) {
   await Promise.all(filenames.filter(Boolean).map(async (filename) => {
+    if (storageMode === 's3') {
+      await objectStorageClient.send(new DeleteObjectCommand({
+        Bucket: objectStorageBucket,
+        Key: filename
+      }));
+      return;
+    }
     try {
       await fs.unlink(path.join(db.uploadsDirectory, filename));
     } catch (err) {
       if (err.code !== 'ENOENT') throw err;
     }
   }));
+}
+
+async function readImage(filename) {
+  if (storageMode === 's3') {
+    try {
+      const response = await objectStorageClient.send(new GetObjectCommand({
+        Bucket: objectStorageBucket,
+        Key: filename
+      }));
+      return Buffer.from(await response.Body.transformToByteArray());
+    } catch (err) {
+      if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) return null;
+      throw err;
+    }
+  }
+  try {
+    return await fs.readFile(path.join(db.uploadsDirectory, filename));
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
 }
 
 function getImageContentType(filename) {
@@ -104,5 +169,6 @@ module.exports = {
   identifyImage,
   storeImage,
   removeImages,
+  readImage,
   getImageContentType
 };

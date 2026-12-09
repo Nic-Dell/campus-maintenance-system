@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const bcrypt = require('bcrypt');
+const { getMysqlConfig, shouldCreateDatabase } = require('./mysql');
 
 const driver = (process.env.DB_DRIVER || 'mysql').toLowerCase();
 if (!['mysql', 'sqlite'].includes(driver)) {
@@ -9,8 +10,9 @@ if (!['mysql', 'sqlite'].includes(driver)) {
 
 const databasePath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'campus-maintenance.sqlite');
 const sqliteDatabaseName = path.basename(databasePath, path.extname(databasePath));
+const mysqlConfig = getMysqlConfig();
 const databaseName = driver === 'mysql'
-  ? process.env.MYSQL_DATABASE || 'campus_maintenance'
+  ? mysqlConfig.database
   : sqliteDatabaseName;
 const uploadsDirectory = process.env.UPLOADS_PATH ||
   path.join(path.dirname(databasePath), `${sqliteDatabaseName}-uploads`);
@@ -68,31 +70,26 @@ const all = async (sql, params = []) => {
 };
 
 async function initializeMysql() {
-  const configuredName = process.env.MYSQL_DATABASE || 'campus_maintenance';
+  const configuredName = mysqlConfig.database;
   if (!/^[A-Za-z0-9_]+$/.test(configuredName)) {
-    throw new Error('MYSQL_DATABASE may contain only letters, numbers, and underscores.');
+    throw new Error('The MySQL database name may contain only letters, numbers, and underscores.');
   }
 
   const mysql = require('mysql2/promise');
-  const host = process.env.MYSQL_HOST || '127.0.0.1';
-  const port = Number(process.env.MYSQL_PORT) || 3306;
-  const user = process.env.MYSQL_USER || 'root';
-  const password = process.env.MYSQL_PASSWORD || '';
-  const server = await mysql.createConnection({ host, port, user, password });
-  try {
-    await server.query(
-      `CREATE DATABASE IF NOT EXISTS \`${configuredName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-    );
-  } finally {
-    await server.end();
+  if (shouldCreateDatabase()) {
+    const { database, ...serverConfig } = mysqlConfig;
+    const server = await mysql.createConnection(serverConfig);
+    try {
+      await server.query(
+        `CREATE DATABASE IF NOT EXISTS \`${configuredName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+      );
+    } finally {
+      await server.end();
+    }
   }
 
   mysqlPool = mysql.createPool({
-    host,
-    port,
-    user,
-    password,
-    database: configuredName,
+    ...mysqlConfig,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -170,6 +167,12 @@ async function initializeMysql() {
       CONSTRAINT fk_feedback_request FOREIGN KEY (request_id)
         REFERENCES maintenance_requests(id) ON DELETE CASCADE,
       CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS sessions (
+      session_id VARCHAR(128) NOT NULL PRIMARY KEY,
+      expires BIGINT UNSIGNED NOT NULL,
+      data MEDIUMTEXT NOT NULL,
+      KEY idx_sessions_expires (expires)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
   ];
   for (const definition of tableDefinitions) await mysqlPool.query(definition);

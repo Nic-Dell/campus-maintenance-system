@@ -17,11 +17,26 @@ afterAll(async () => {
 });
 
 describe('maintenance routes', () => {
+  it('reports database readiness through the health endpoint', async () => {
+    const response = await request(app).get('/health');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'ok' });
+  });
+
   it('lets student s1 read their own request 7', async () => {
     const student = await loginAs('s1@my.edu.ph');
     const response = await student.get('/requests/7');
     expect(response.status).toBe(200);
     expect(response.text).toContain('Fixture owned by student one');
+  });
+
+  it('keeps the administrator request detail read-only', async () => {
+    const admin = await loginAs('admin@campus.test');
+    const response = await admin.get('/requests/7');
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('Request timeline');
+    expect(response.text).not.toContain('Withdraw this request');
+    expect(response.text).not.toContain('Update this request');
   });
 
   it('creates a valid request with a 303 redirect when the CSRF token is present', async () => {

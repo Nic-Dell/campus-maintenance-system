@@ -4,6 +4,10 @@ UniFix gives students and instructors/faculty one secure place to submit campus 
 
 The documented users, stakeholders, requirements, and use cases are in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Live URL
+
+Not deployed yet. Render configuration is prepared in [render.yaml](render.yaml); the live HTTPS URL will be recorded after deployment and smoke testing.
+
 ## Project description
 
 UniFix is a browser-based campus maintenance system. It helps campus community members submit and follow facilities requests, while verified technical staff accept requests in their specialties and document the work. The application uses server-side validation, role-based access, private image storage, and persistent MySQL/MariaDB records.
@@ -71,29 +75,53 @@ The request form offers the following campus locations:
 ## Technologies
 
 - Node.js, Express 5, EJS, HTML, CSS, and client/server-side JavaScript
-- MySQL/MariaDB via XAMPP, with a one-time SQLite import utility for existing installations
+- MySQL/MariaDB via XAMPP or an external managed MySQL-compatible database, with a one-time SQLite import utility
 - SQLite (`sqlite3`) retained as an import source and for isolated workflow tests
+- Private local image storage in development or an S3-compatible object store in deployment
 - PDFKit for administrator PDF exports
-- `express-session` for sessions, `bcrypt` for password hashing, and `dotenv` for configuration
+- `express-session` with a MySQL-backed session store in MySQL mode, `bcrypt` for password hashing, and `dotenv` for configuration
 - Native Node.js test runner (`node:test`) for application workflow tests
 
 ## Requirements
 
-- Node.js 18 or newer and npm
+- Node.js 22 or newer and npm
 - XAMPP MySQL/MariaDB for the default Windows setup; other MySQL-compatible servers are supported through `.env`
 
 ## Installation
 
-1. Install dependencies with `npm.cmd install` in Windows PowerShell.
+1. Install the locked dependencies with `npm.cmd ci` in Windows PowerShell.
 2. In the XAMPP Control Panel, start **MySQL**. Start **Apache** too if you want to use phpMyAdmin.
 
 ## Configuration
 
-1. Copy `.env.example` to `.env` for a fresh setup. Preserve existing private admin values if `.env` already exists.
-2. Configure `DB_DRIVER=mysql`, `MYSQL_HOST=127.0.0.1`, `MYSQL_PORT=3306`, `MYSQL_USER=root`, `MYSQL_PASSWORD=` (the default local XAMPP setup commonly has no root password), and `MYSQL_DATABASE=campus_maintenance`. If your MySQL root account has a password, set it privately in `.env`.
-3. Keep a long, random `SESSION_SECRET` in `.env` and never commit that file.
-4. To provision a first administrator, set `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID` (4-32 digits), and an `ADMIN_PASSWORD` of at least 12 characters (optionally `ADMIN_NAME`). Public registration cannot create administrator accounts.
-5. Optionally set `UPLOADS_PATH` to an absolute path to store private profile and request images outside the project folder.
+1. Copy `.env.example` to `.env`. Keep `.env` private and preserve existing administrator credentials.
+2. Set `DB_DRIVER=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USER=root`, `DB_PASSWORD` (blank on some local XAMPP installs), and `DB_NAME=campus_maintenance`. `DB_AUTO_CREATE_DATABASE=true` lets the local app create the database.
+3. Generate a local session secret with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` and place it in `.env`.
+4. To provision the first administrator, set `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID` (4-32 digits), and a unique `ADMIN_PASSWORD` of at least 12 characters (optionally `ADMIN_NAME`). Public registration cannot create administrator accounts.
+5. Use `IMAGE_STORAGE=local` for local work. Optionally set `UPLOADS_PATH` to keep uploaded images outside the project directory.
+
+The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` names remain supported as aliases for existing local `.env` files.
+
+## Environment variables
+
+| Variable | Purpose | Local value / deployment handling |
+| --- | --- | --- |
+| `NODE_ENV` | Runtime mode and secure-cookie behavior | `development` locally; `production` on Render |
+| `PORT` | HTTP listener port | `3000` locally; Render supplies its port |
+| `SESSION_SECRET` | Signs session cookies | Generate a private random value; Render Blueprint generates it |
+| `DB_DRIVER` | Database adapter | `mysql` for app; isolated tests set `sqlite` |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection | Local XAMPP values; enter managed provider values in Render settings |
+| `DB_SSL` | Enables TLS for MySQL | `false` locally; set to `true` if the provider requires TLS |
+| `DB_AUTO_CREATE_DATABASE` | Creates the database before app tables | `true` locally; `false` for a provider-created database |
+| `IMAGE_STORAGE` | Image storage backend | `local` locally; `s3` in Render |
+| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_REGION`, `OBJECT_STORAGE_ENDPOINT` | Private S3-compatible bucket configuration | Enter provider values in Render; endpoint may be blank for AWS S3 |
+| `OBJECT_STORAGE_ACCESS_KEY_ID`, `OBJECT_STORAGE_SECRET_ACCESS_KEY` | Object-store credentials | Secrets entered only in Render settings |
+| `OBJECT_STORAGE_FORCE_PATH_STYLE` | Uses path-style S3 addressing | `false` for AWS S3; set as required by the provider |
+| `UPLOADS_PATH` | Local-only image directory override | Optional; not used in `s3` mode |
+| `SQLITE_IMPORT_PATH` | Source SQLite path for one-time importer | Optional; defaults to `data/campus-maintenance.sqlite` |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID`, `ADMIN_PASSWORD` | Bootstraps first administrator | Optional locally; enter initial account values privately in Render |
+
+`DB_PATH` and `DB_SKIP_ADMIN_SEED` are internal test/import controls and are not needed in Render settings. Legacy `MYSQL_*` aliases are accepted; new configurations should use `DB_*`.
 
 ## User accounts and test setup
 
@@ -101,7 +129,7 @@ There are no shared or hard-coded test passwords. Create the initial administrat
 
 ## Database setup
 
-The application creates the `campus_maintenance` MySQL database, tables, and indexes on first start. Private request images are stored outside the public web directory in `data/campus-maintenance-uploads/` by default and are excluded from Git. On upgrade, student and faculty accounts are set to Accepted; existing technician verification statuses are retained, and new technician accounts begin Pending. Older technician accounts without a campus ID cannot be accepted; ask those people to register again with their campus ID. An existing administrator without a campus ID must be matched to `ADMIN_EMAIL` and assigned `ADMIN_UNIQUE_ID` in `.env`; its existing password does not need to be changed. Keep `.env`, database backups, and uploaded photos private.
+The application creates the `campus_maintenance` MySQL database, tables, and indexes on first start when `DB_AUTO_CREATE_DATABASE=true`. In a managed environment, create the database with its provider and set `DB_AUTO_CREATE_DATABASE=false`; the app still applies its own table creation and migrations at startup. The database user must have `CREATE`, `ALTER`, `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges. MySQL mode also creates a durable `sessions` table for persistent logins. Private development images are stored outside the public web directory by default; deployment uses a private S3-compatible bucket. On upgrade, student and faculty accounts are set to Accepted; existing technician verification statuses are retained, and new technician accounts begin Pending. Older technician accounts without a campus ID cannot be accepted; ask those people to register again with their campus ID. Keep `.env`, database backups, and uploaded photos private. See [schema documentation](docs/schema.md).
 
 ### Import the existing SQLite database once
 
@@ -111,16 +139,16 @@ If you already have records in `data/campus-maintenance.sqlite`, first back up t
 npm.cmd run db:import-sqlite
 ```
 
-The importer creates the MySQL database and copies account hashes, verification states, technician specialties, profile and request image references, requests, timelines, and service deadlines. It refuses to import if the target tables already contain records, and it leaves the SQLite source and image files untouched. By default it reads `data/campus-maintenance.sqlite`; set `SQLITE_IMPORT_PATH` in `.env` if your old SQLite file is elsewhere. Once imported, the MySQL database becomes the live application database.
+The importer creates the MySQL database and copies account hashes, verification states, technician specialties, profile and request image references, requests, timelines, and service deadlines. It refuses to import if the target tables already contain records, and it leaves the SQLite source and image files untouched. It does not copy image bytes into S3: when migrating existing records to `IMAGE_STORAGE=s3`, copy the local image files to the private bucket using the same filenames before serving the imported records. By default it reads `data/campus-maintenance.sqlite`; set `SQLITE_IMPORT_PATH` in `.env` if your old SQLite file is elsewhere. Once imported, the MySQL database becomes the live application database.
 
 ### View UniFix data in phpMyAdmin
 
 1. Open **XAMPP Control Panel** and start **MySQL** and **Apache**.
 2. Open [http://localhost/phpmyadmin/](http://localhost/phpmyadmin/).
-3. In the left sidebar, select **campus_maintenance** (or the database name set by `MYSQL_DATABASE`).
+3. In the left sidebar, select **campus_maintenance** (or the database name set by `DB_NAME`).
 4. Select a table such as `users`, `maintenance_requests`, or `request_updates`, then choose **Browse** to view its rows.
 
-The app connects directly to MySQL/MariaDB; it does not connect through phpMyAdmin. phpMyAdmin is only a database browser/manager. If MySQL has a password on your installation, set the same credential in `.env` as `MYSQL_PASSWORD`. Avoid editing live records directly in phpMyAdmin while the app is running; back up first, because manual changes can bypass application validation and relationships.
+The app connects directly to MySQL/MariaDB; it does not connect through phpMyAdmin. phpMyAdmin is only a database browser/manager. If MySQL has a password on your installation, set the same credential in `.env` as `DB_PASSWORD`. Avoid editing live records directly in phpMyAdmin while the app is running; back up first, because manual changes can bypass application validation and relationships.
 
 ## How to run
 
@@ -136,6 +164,40 @@ Run the isolated unit and route tests with `npm.cmd test`. The earlier end-to-en
 
 The Vitest setup forces `DB_DRIVER=sqlite` and creates a uniquely named temporary database under the operating-system temp directory. It seeds invented accounts and records, then removes the database after the run. It does not connect to the configured MySQL database. `.env.test` is ignored; `.env.test.example` contains only test settings.
 
+## Routes
+
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `GET /health` | Public | Database-aware service health check |
+| `GET, POST /login` | Public | Sign in |
+| `GET, POST /register` | Public | Register student, faculty, or technical-team account |
+| `GET /dashboard` | Accepted account | Role-specific request overview and filters |
+| `GET /requests/new`, `POST /requests` | Student/faculty | Create a maintenance request |
+| `GET /requests/:id` | Reporter, assigned/category technician, or admin | View request evidence and timeline |
+| `POST /requests/:id/status` | Assigned technician | Record work progress and evidence |
+| `POST /requests/:id/accept` | Eligible technician | Accept an open matching request |
+| `GET, POST /profile` | Accepted account | View and update profile |
+| `GET /admin/verifications`, `POST /admin/verifications/:id` | Admin | Review technical-team accounts |
+| `GET /admin/analytics`, `/admin/analytics/export.csv`, `/admin/analytics/export.pdf` | Admin | View and export analytics |
+| `POST /logout` | Signed-in account | End the session |
+
+## Deployment on Render
+
+Deployment is not performed yet. The [Render Blueprint](render.yaml) describes a Singapore-region Node web service, `npm ci` build, `npm start` command, `/health` check, and disabled automatic deploys. It does not create external resources or deploy code.
+
+Render provides managed PostgreSQL, while this application currently uses MySQL. The Blueprint therefore expects a separately provisioned MySQL-compatible database reachable from Render and a private S3-compatible object-storage bucket. Choose and create these with providers you select, then enter their credentials only in the Render dashboard.
+
+1. In Render, create a Blueprint from this repository and review the service settings before applying it.
+2. Provision an external MySQL-compatible database and private object-storage bucket in regions reachable from the Render service.
+3. In the Render service environment, provide all `DB_*` connection values, `OBJECT_STORAGE_*` bucket credentials, and initial admin values. Set `DB_SSL=true` if required by the database provider, and `OBJECT_STORAGE_FORCE_PATH_STYLE=true` only when required by the object store.
+4. Confirm the database already exists. The app creates and migrates its tables at startup; `DB_AUTO_CREATE_DATABASE=false` prevents it trying to create a database on the provider.
+5. Review the build command (`npm ci`), start command (`npm start`), runtime (Node 22 or newer), and health path (`/health`). Check logs before using the assigned HTTPS URL.
+6. Smoke-test public registration/login, request submission, technician status/evidence updates, admin verification, image retrieval, and logout using invented data. Record results and screenshots only after deployment.
+
+To apply a schema change, review the DDL/migration logic in `config/db.js`, add a backwards-compatible migration there, and test it on an isolated database before deploying. Startup applies these migrations; do not make manual production schema edits without a backup and documented migration. Read service output under Render **Logs**. Roll back by selecting the previous successful deploy in the service's **Events/Deploys** page and choosing **Rollback**; assess database compatibility separately before rolling back code.
+
+See the [deployment record](docs/deployment/deployment-record.md), [smoke-test record](docs/deployment/smoke-test.md), [clean-clone test record](docs/deployment/clean-clone-test.md), and [turnover note](docs/deployment/turnover.md). The live URL, provider names, successful smoke checks, and backup details remain pending.
+
 ## User accounts
 
 - **Students and faculty:** create an account at `/register` with a unique 4-32 digit campus ID. They can sign in immediately without administrator approval.
@@ -144,7 +206,7 @@ The Vitest setup forces `DB_DRIVER=sqlite` and creates a uniquely named temporar
 
 ## Administrator sign-in
 
-Open `http://localhost:3000/login` and use the administrator email and password configured in `.env` when the administrator account was first created. For a fresh installation, uncomment and set `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID`, and `ADMIN_PASSWORD` in `.env`, then start the application; the bootstrap password must be at least 12 characters. After signing in, select **Admin verification** in the navigation.
+Open `http://localhost:3000/login` and use the administrator email and password configured in `.env` when the administrator account was first created. For a fresh installation, set `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID`, and `ADMIN_PASSWORD` in `.env`, then start the application; the bootstrap password must be at least 12 characters. After signing in, select **Admin verification** in the navigation.
 
 If an administrator account already exists, changing the bootstrap values does not change its stored password. Sign in with the existing account password; there is no password-reset screen yet. Keep `.env` private and out of Git.
 
@@ -165,8 +227,8 @@ Campus SLA Watch uses initial targets of Urgent: 24 hours, High: 72 hours, Norma
 - Request pages require a session. Students/instructors/faculty can access only their own requests; technicians can access only requests in their specialties or assigned to them; administrators can access the campus queue.
 - State-changing POST forms include a session-bound CSRF token. URL-encoded and multipart submissions are checked on the server.
 - All database writes use bound SQL parameters; submitted values are checked server-side, and EJS escapes interpolated text by default.
-- Sessions use an HTTP-only, same-site cookie, regenerate after sign-in, and expire after eight hours. Set `NODE_ENV=production` when deploying behind HTTPS.
-- The default Express MemoryStore is for a single-process classroom demonstration, not a production multi-instance deployment. Configure a durable session store before production use.
+- Sessions use an HTTP-only, same-site cookie, regenerate after sign-in, and expire after eight hours. MySQL mode stores sessions in MySQL; SQLite test mode uses the in-memory store.
+- Production requires `SESSION_SECRET`, sets Express proxy trust for Render HTTPS, and uses secure cookies.
 
 ## Project structure
 
@@ -174,14 +236,20 @@ Campus SLA Watch uses initial targets of Urgent: 24 hours, High: 72 hours, Norma
 app.js
 server.js
 config/db.js
+config/mysql.js
 .env.example
 .env.test.example
 package.json
+render.yaml
 vitest.config.js
 README.md
 REQUIREMENTS.md
 INSTRUCTIONS.txt
 LICENSE
+docs/
+  architecture.md
+  schema.md
+  deployment/
 scripts/
   import-sqlite-to-mysql.js
 controllers/
@@ -237,7 +305,7 @@ The course requires visible, genuine collaboration: feature branches, task issue
 ## Known limitations
 
 - Email notifications, assignment scheduling, and multi-campus tenancy are not implemented.
-- The lightweight default session store is unsuitable for production or multiple application instances.
+- A Render deployment needs an external MySQL-compatible provider and S3-compatible object store; the app does not migrate itself to Render PostgreSQL.
 - The campus location list reflects the supplied CSPC buildings; confirm current official building names and spelling with the institution.
 - Campus Pulse and Campus SLA Watch are transparent rule-based prioritization tools, not predictive analytics or emergency dispatch systems.
 
@@ -333,7 +401,7 @@ Each teammate copies the repository's HTTPS URL and runs these commands in their
 cd C:\xampp\htdocs
 git clone https://github.com/YOUR-USERNAME/campus-maintenance-system.git
 cd campus-maintenance-system
-npm.cmd install
+npm.cmd ci
 Copy-Item .env.example .env
 ```
 
