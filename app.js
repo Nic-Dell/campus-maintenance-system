@@ -62,7 +62,8 @@ app.use((req, res, next) => {
   res.locals.csrfToken = req.session.csrfToken;
   res.locals.currentPage = req.path === '/requests/new'
     ? 'new-request'
-    : req.path === '/profile' ? 'profile' : '';
+    : req.path === '/profile' ? 'profile'
+      : req.path === '/technician/performance' ? 'technician-performance' : '';
   delete req.session.notice;
   if (req.method === 'POST' && !req.is('multipart/form-data')) {
     return csrf.verifyToken(req, res, next);
@@ -74,6 +75,7 @@ app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/profile'));
 app.use('/', require('./routes/admin'));
 app.use('/', require('./routes/maintenance'));
+app.use('/', require('./routes/technicianPerformance'));
 app.get('/health', async (req, res, next) => {
   try {
     await db.ready;
