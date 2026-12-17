@@ -42,6 +42,7 @@ Repository: [Nic-Dell/campus-maintenance-system](https://github.com/Nic-Dell/cam
 - **Unique feature — Campus Pulse:** groups Open and In Progress reports by exact campus building and maintenance category. A hotspot appears after at least two matching unresolved reports; Resolved reports do not count. Urgent/high-priority clusters appear first so facilities staff can spot recurring demand.
 - **Campus SLA Watch:** monitors each unresolved request against a priority-based service target and highlights overdue requests and those due within 24 hours.
 - The original student or instructor/faculty reporter can review a resolved service with a 1–5 star rating and a message to the assigned technician, edit that review later, and see the saved review on the request. Other users cannot submit or change it.
+- **Technician Performance Dashboard:** accepted technicians can review metrics from their own assigned requests, including completion rate, average resolution time, customer ratings and feedback, SLA compliance, six months of completed work, specialty totals, and recent resolutions.
 - Admin-only analytics summarize request totals, priorities, categories, building demand, and average reporter rating. Administrators can download request and review data in CSV or PDF formats.
 
 ### Campus request locations
@@ -172,6 +173,7 @@ The Vitest setup forces `DB_DRIVER=sqlite` and creates a uniquely named temporar
 | `GET, POST /login` | Public | Sign in |
 | `GET, POST /register` | Public | Register student, faculty, or technical-team account |
 | `GET /dashboard` | Accepted account | Role-specific request overview and filters |
+| `GET /technician/performance` | Accepted technician | Private performance metrics for the signed-in technician's assigned requests |
 | `GET /requests/new`, `POST /requests` | Student/faculty | Create a maintenance request |
 | `GET /requests/:id` | Reporter, assigned/category technician, or admin | View request evidence and timeline |
 | `POST /requests/:id/status` | Assigned technician | Record work progress and evidence |

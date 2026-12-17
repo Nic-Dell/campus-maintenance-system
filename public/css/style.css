@@ -177,6 +177,47 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .alert-danger { border-color: #e4c0c0; background: #fcf0f0; color: #8b3434; }
 
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.performance-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.performance-insights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.performance-card, .performance-panel { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); box-shadow: 0 3px 10px rgb(25 47 70 / 3%); }
+.performance-card { min-height: 146px; }
+.performance-card .eyebrow { font-size: 9px; }
+.performance-card > strong { display: block; margin-top: 12px; color: var(--navy); font-size: 25px; line-height: 1.2; }
+.performance-card > p { min-height: 34px; margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.performance-card > small { display: block; margin-top: 10px; color: var(--muted); font-size: 10px; }
+.rating-out-of { color: var(--muted); font-size: 15px; font-weight: 500; }
+.performance-meter { height: 6px; overflow: hidden; margin-top: 12px; border-radius: 99px; background: #e8edf2; }
+.performance-meter span { height: 100%; display: block; border-radius: inherit; background: var(--teal); }
+.performance-sla { border-top: 3px solid #9cb5ca; }
+.performance-panels { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(250px, .8fr); gap: 16px; margin-top: 16px; }
+.performance-panel .section-heading { align-items: flex-start; }
+.performance-panel .section-heading h2 { margin: 4px 0 0; color: var(--navy); font-size: 18px; }
+.performance-chart { height: 194px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+.performance-chart li { height: 100%; display: grid; grid-template-rows: 18px minmax(0, 1fr) 28px; justify-items: center; gap: 5px; }
+.performance-chart li > strong { color: var(--ink-soft); font-size: 11px; }
+.chart-track { width: min(34px, 72%); height: 100%; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; border-radius: 5px 5px 0 0; background: #f0f4f7; }
+.chart-track > span { width: 100%; min-height: 0; display: block; border-radius: 5px 5px 0 0; background: #5280a6; }
+.performance-chart small { color: var(--muted); font-size: 9px; text-align: center; }
+.specialty-list { margin-top: 16px; }
+.specialty-row { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e8edf2; }
+.specialty-row:last-child { border-bottom: 0; }
+.specialty-row > span { min-width: 0; display: flex; flex-direction: column; }
+.specialty-row > span > strong { color: var(--ink); font-size: 12px; }
+.specialty-row small { color: var(--muted); font-size: 10px; }
+.specialty-count { color: var(--navy); font-size: 17px; }
+.performance-recent { margin-top: 16px; }
+.performance-request-list { overflow: hidden; margin-top: 15px; border: 1px solid var(--line); border-radius: 6px; }
+.performance-request { min-height: 77px; display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 14px; padding: 12px 15px; border-bottom: 1px solid #e8edf2; color: inherit; text-decoration: none; }
+.performance-request:last-child { border-bottom: 0; }
+.performance-request:hover { background: #f8fbfd; }
+.performance-request-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.performance-request-main > strong { overflow: hidden; color: var(--navy); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.performance-request-main > small { color: var(--muted); font-size: 10px; }
+.performance-feedback { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.performance-request-side { display: flex; align-items: flex-end; flex-direction: column; gap: 4px; }
+.performance-request-side > small { color: var(--subtle); font-size: 10px; }
+.performance-rating { color: #805a20; font-size: 10px; }
+.performance-empty { margin-top: 15px; padding: 18px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--muted); font-size: 12px; text-align: center; }
 .stat-card {
   min-height: 128px;
   padding: 18px 20px;
@@ -506,6 +547,12 @@ textarea.form-control { min-height: 108px; resize: vertical; line-height: 1.55; 
   .welcome-row p { max-width: 460px; font-size: 12px; line-height: 1.55; }
   .request-cta { white-space: nowrap; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .performance-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .performance-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .performance-panels { grid-template-columns: 1fr; }
+  .performance-chart { gap: 8px; }
+  .performance-card, .performance-panel { padding: 16px; }
+  .performance-request { gap: 9px; padding: 11px; }
   .stat-card { min-height: 111px; padding: 14px; }
   .pulse-panel, .sla-panel { grid-template-columns: 1fr; gap: 15px; padding: 17px; }
   .pulse-hotspots { padding-left: 50px; }
@@ -541,6 +588,16 @@ textarea.form-control { min-height: 108px; resize: vertical; line-height: 1.55; 
   .welcome-row { flex-direction: column; gap: 13px; }
   .welcome-row h1, .form-heading h1 { font-size: 24px; }
   .stats-grid { gap: 8px; }
+  .performance-stats, .performance-insights { gap: 8px; }
+  .performance-card { min-height: 138px; padding: 12px; }
+  .performance-card > strong { font-size: 20px; }
+  .performance-card > p { font-size: 10px; }
+  .performance-panel { padding: 13px; }
+  .performance-chart { height: 174px; gap: 4px; }
+  .performance-chart small { font-size: 8px; }
+  .performance-request { grid-template-columns: minmax(0, 1fr) auto 10px; gap: 6px; padding: 10px 8px; }
+  .performance-request-side { align-items: flex-end; }
+  .performance-request-side .status-pill { padding: 3px 6px; font-size: 9px; }
   .stat-card { min-height: 101px; padding: 12px; }
   .stat-card > strong { font-size: 27px; }
   .filter-bar { flex-wrap: wrap; }

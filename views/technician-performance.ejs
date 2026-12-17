@@ -1,0 +1,141 @@
+<%- include('partials/header') %>
+<main class="page-wrap">
+  <section class="welcome-row">
+    <div>
+      <span class="eyebrow">YOUR WORK, AT A GLANCE</span>
+      <h1>Performance dashboard</h1>
+      <p>Track your maintenance workload, resolution times, service targets, and customer feedback.</p>
+    </div>
+    <a class="btn btn-filter" href="/dashboard">Back to work queue</a>
+  </section>
+
+  <section class="performance-stats" aria-label="Performance overview">
+    <article class="stat-card stat-total">
+      <div class="stat-top"><span>Assigned requests</span><span class="stat-icon">◫</span></div>
+      <strong><%= performance.metrics.total %></strong>
+      <small>Requests assigned to you</small>
+    </article>
+    <article class="stat-card stat-resolved">
+      <div class="stat-top"><span>Completed</span><span class="status-dot dot-resolved"></span></div>
+      <strong><%= performance.metrics.completed %></strong>
+      <small>Resolved requests</small>
+    </article>
+    <article class="stat-card stat-progress">
+      <div class="stat-top"><span>Ongoing</span><span class="status-dot dot-progress"></span></div>
+      <strong><%= performance.metrics.ongoing %></strong>
+      <small>Currently in progress</small>
+    </article>
+    <article class="stat-card stat-open">
+      <div class="stat-top"><span>Pending</span><span class="status-dot dot-open"></span></div>
+      <strong><%= performance.metrics.pending %></strong>
+      <small>Open requests</small>
+    </article>
+  </section>
+
+  <section class="performance-insights" aria-label="Performance metrics">
+    <article class="performance-card">
+      <span class="eyebrow">COMPLETION RATE</span>
+      <strong><%= performance.metrics.completionRate %>%</strong>
+      <p><%= performance.metrics.completed %> of <%= performance.metrics.total %> assigned requests resolved</p>
+      <div class="performance-meter" role="progressbar" aria-label="Completion rate" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= performance.metrics.completionRate %>">
+        <span style="width: <%= performance.metrics.completionRate %>%"></span>
+      </div>
+    </article>
+    <article class="performance-card">
+      <span class="eyebrow">AVERAGE RESOLUTION TIME</span>
+      <% if (performance.metrics.completed) { %>
+        <strong><%= performance.metrics.averageResolutionHours < 24
+          ? `${performance.metrics.averageResolutionHours.toFixed(1)} hours`
+          : `${(performance.metrics.averageResolutionHours / 24).toFixed(1)} days` %></strong>
+        <p>From request creation to its recorded resolution</p>
+      <% } else { %>
+        <strong>—</strong><p>No completed requests yet</p>
+      <% } %>
+    </article>
+    <article class="performance-card">
+      <span class="eyebrow">CUSTOMER RATING</span>
+      <% if (performance.metrics.ratingCount) { %>
+        <strong><%= performance.metrics.averageRating.toFixed(1) %><span class="rating-out-of"> / 5</span></strong>
+        <p><%= performance.metrics.ratingCount %> customer <%= performance.metrics.ratingCount === 1 ? 'review' : 'reviews' %></p>
+      <% } else { %>
+        <strong>—</strong><p>No customer reviews yet</p>
+      <% } %>
+    </article>
+    <article class="performance-card performance-sla">
+      <span class="eyebrow">SLA COMPLIANCE</span>
+      <% if (performance.metrics.slaEligible) { %>
+        <strong><%= performance.metrics.slaRate %>%</strong>
+        <p><%= performance.metrics.completedOnTime %> of <%= performance.metrics.slaEligible %> completed requests met their deadline</p>
+      <% } else { %>
+        <strong>—</strong><p>No completed requests with a service deadline yet</p>
+      <% } %>
+      <small class="<%= performance.overdue ? 'sla-detail-overdue' : '' %>"><%= performance.overdue %> unresolved <%= performance.overdue === 1 ? 'request is' : 'requests are' %> past deadline</small>
+    </article>
+  </section>
+
+  <section class="performance-panels">
+    <article class="performance-panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">COMPLETED WORK</span><h2>Monthly resolutions</h2></div>
+        <span class="result-count">Last 6 months</span>
+      </div>
+      <% const maxMonthly = Math.max(1, ...performance.months.map((month) => month.count)); %>
+      <ol class="performance-chart" aria-label="Completed maintenance requests per month">
+        <% performance.months.forEach((month) => { %>
+          <li aria-label="<%= month.label %>: <%= month.count %> completed">
+            <strong><%= month.count %></strong>
+            <div class="chart-track"><span style="height: <%= month.count ? Math.max(8, Math.round((month.count / maxMonthly) * 100)) : 0 %>%"></span></div>
+            <small><%= month.label %></small>
+          </li>
+        <% }) %>
+      </ol>
+    </article>
+
+    <article class="performance-panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">YOUR SPECIALTIES</span><h2>Work by specialty</h2></div>
+      </div>
+      <% if (performance.specialties.length) { %>
+        <div class="specialty-list">
+          <% performance.specialties.forEach((specialty) => { %>
+            <div class="specialty-row">
+              <span><strong><%= specialty.category %></strong><small><%= specialty.completed %> completed</small></span>
+              <strong class="specialty-count"><%= specialty.total %></strong>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="performance-empty">Add specialties to your profile to see work by category.</div>
+      <% } %>
+    </article>
+  </section>
+
+  <section class="performance-panel performance-recent">
+    <div class="section-heading">
+      <div><span class="eyebrow">LATEST RESOLUTIONS</span><h2>Recently completed requests</h2></div>
+      <span class="result-count"><%= performance.recent.length %> shown</span>
+    </div>
+    <% if (performance.recent.length) { %>
+      <div class="performance-request-list">
+        <% performance.recent.forEach((request) => { %>
+          <a class="performance-request" href="/requests/<%= request.id %>">
+            <span class="performance-request-main">
+              <strong><%= request.title %></strong>
+              <small><%= request.building %><%= request.room ? ` · ${request.room}` : '' %> · <%= request.category %></small>
+              <% if (request.comment) { %><span class="performance-feedback">“<%= request.comment %>”</span><% } %>
+            </span>
+            <span class="performance-request-side">
+              <% if (request.rating) { %><strong class="performance-rating"><%= request.rating %>/5 rating</strong><% } %>
+              <span class="status-pill status-resolved"><%= request.status %></span>
+              <small><%= new Date(`${request.completed_at.replace(' ', 'T')}Z`).toLocaleDateString() %></small>
+            </span>
+            <span class="row-chevron" aria-hidden="true">›</span>
+          </a>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="performance-empty">Your completed requests will appear here.</div>
+    <% } %>
+  </section>
+</main>
+<%- include('partials/footer') %>
