@@ -627,3 +627,42 @@ textarea.form-control { min-height: 108px; resize: vertical; line-height: 1.55; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.filter-bar { display: flex; align-items: center; gap: 10px; width: 100%; margin: 17px 0 14px; }
+.filter-bar .search-wrap { flex: 1; min-width: 220px; max-width: none; height: 41px; }
+.filter-bar .filter-select { width: 190px; min-width: 160px; flex: 0 0 190px; }
+.filter-bar .btn-filter { min-width: 82px; white-space: nowrap; }
+
+/* STUDENT REQUEST TABS */
+.student-request-tabs { display: flex; align-items: center; gap: 22px; margin: 20px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.student-tab { position: relative; padding: 8px 3px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; cursor: pointer; }
+.student-tab:hover { color: var(--navy); }
+.student-tab.active { color: var(--blue); }
+.student-tab.active::after { position: absolute; right: 0; bottom: -11px; left: 0; height: 2px; background: var(--blue); content: ""; }
+
+/* STUDENT REQUEST PROGRESS */
+.student-progress { display: flex; align-items: center; gap: 7px; max-width: 370px; margin-top: 13px; }
+.progress-step { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.progress-step span { width: 9px; height: 9px; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--white); }
+.progress-step.completed span { border-color: var(--blue); background: var(--blue); }
+.progress-step small { color: var(--subtle); font-size: 10px; white-space: nowrap; }
+.progress-step.completed small { color: var(--blue); font-weight: 650; }
+.progress-line { height: 2px; min-width: 12px; flex: 1; background: var(--line); }
+.progress-line.completed { background: var(--blue); }
+
+/* HIDE FILTERED REQUESTS */
+.request-row[hidden], .student-filter-empty[hidden] { display: none !important; }
+
+/* RESPONSIVE */
+@media (max-width: 700px) {
+  .filter-bar { flex-wrap: wrap; }
+  .filter-bar .search-wrap { flex: 1 1 100%; min-width: 0; }
+  .filter-bar .filter-select { flex: 1; width: auto; min-width: 0; }
+  .student-request-tabs { gap: 17px; overflow-x: auto; }
+}
+
+@media (max-width: 480px) {
+  .student-progress { gap: 4px; }
+  .progress-step { gap: 3px; }
+  .progress-step small { font-size: 9px; }
+}
