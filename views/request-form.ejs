@@ -1,32 +1,82 @@
 <%- include('partials/header') %>
-<main class="page-wrap narrow-page">
-  <a href="/dashboard" class="back-link">← <span>Back to dashboard</span></a>
-  <section class="form-heading"><span class="eyebrow">CAMPUS REQUEST</span><h1>Submit a campus request</h1><p>Provide the location and details needed for the technical team to review and accept the work.</p></section>
-  <section class="form-card">
+<main class="page-wrap narrow-page request-form-page">
+  <header class="request-form-hero">
+    <a href="/dashboard" class="back-link back-to-dashboard">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17"/></svg>
+      <span>Back to Dashboard</span>
+    </a>
+    <div class="request-hero-main">
+      <span class="request-hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M8 5.5h11l5 5v16H8zM19 5.5v5h5M12 16h8M12 20h8"/></svg>
+      </span>
+      <div>
+        <span class="eyebrow">MAINTENANCE REQUEST</span>
+        <h1>Submit a campus request</h1>
+        <p>Share a few details so our technical team can get the right help to the right place.</p>
+      </div>
+      <span class="request-step-badge"><strong>01</strong><span>NEW REQUEST</span></span>
+    </div>
+  </header>
+  <section class="form-card request-form-card">
     <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
-    <form action="/requests" method="POST" enctype="multipart/form-data">
+    <form action="/requests" method="POST" enctype="multipart/form-data" class="request-form">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label class="field-label" for="title">Give it a short title</label>
-      <input id="title" name="title" type="text" class="form-control" placeholder="e.g. Flickering lights in the study room" value="<%= values.title || '' %>" minlength="5" maxlength="100" required>
-      <div class="form-row">
-        <div><label class="field-label" for="category">Category</label><select id="category" name="category" class="form-select" required><option value="">Choose a category</option><% categories.forEach((category) => { %><option value="<%= category %>" <%= values.category === category ? 'selected' : '' %>><%= category %></option><% }) %></select></div>
-        <div><label class="field-label" for="priority">How urgent?</label><select id="priority" name="priority" class="form-select" required><% priorities.forEach((priority) => { %><option value="<%= priority %>" <%= (values.priority || 'Normal') === priority ? 'selected' : '' %>><%= priority %></option><% }) %></select></div>
+      <div class="request-form-field">
+        <label class="field-label" for="title">Give it a short title</label>
+        <input id="title" name="title" type="text" class="form-control" placeholder="e.g. Flickering lights in the study room" value="<%= values.title || '' %>" minlength="5" maxlength="100" required>
       </div>
-      <div class="form-row">
-        <div><label class="field-label" for="building">Building</label><select id="building" name="building" class="form-select" required><option value="">Choose a location</option><% buildings.forEach((building) => { %><option value="<%= building %>" <%= values.building === building ? 'selected' : '' %>><%= building %></option><% }) %></select></div>
-        <div><label class="field-label" for="room">Room or area <span class="optional-label">Optional</span></label><input id="room" name="room" type="text" class="form-control" placeholder="e.g. Room 204 or east entrance" value="<%= values.room || '' %>" maxlength="40"></div>
+      <div class="form-row request-form-row">
+        <div class="request-form-field">
+          <label class="field-label" for="category">Category</label>
+          <div class="request-select-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5-8 4.5zM4 12l8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg>
+            <select id="category" name="category" class="form-select" required><option value="">Choose a category</option><% categories.forEach((category) => { %><option value="<%= category %>" <%= values.category === category ? 'selected' : '' %>><%= category %></option><% }) %></select>
+          </div>
+        </div>
+        <div class="request-form-field">
+          <label class="field-label" for="priority">How urgent?</label>
+          <div class="request-select-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2.5-8 11h6l-1 8 8-11h-6z"/></svg>
+            <select id="priority" name="priority" class="form-select" required><% priorities.forEach((priority) => { %><option value="<%= priority %>" <%= (values.priority || 'Normal') === priority ? 'selected' : '' %>><%= priority %></option><% }) %></select>
+          </div>
+        </div>
       </div>
-      <label class="field-label" for="description">Tell us what’s going on</label>
-      <textarea id="description" name="description" class="form-control" rows="5" placeholder="What did you notice? When did it start? Is there anything else that would help our team?" minlength="20" maxlength="2000" aria-describedby="description-count" required><%= values.description || '' %></textarea>
-      <small id="description-count" class="description-counter" aria-live="polite"></small>
-      <label class="field-label mt-3" for="report_image">Area photo <span class="optional-label">Optional · JPEG, PNG, or WebP · max 5 MB</span></label>
-      <input id="report_image" name="report_image" type="file" class="form-control image-upload" accept="image/jpeg,image/png,image/webp">
-      <div id="report-image-preview" class="report-image-preview" hidden>
-        <img id="report-image-preview-image" alt="Preview of selected area photo">
-        <div><span id="report-image-name"></span><button id="remove-report-image" type="button" class="btn btn-quiet">Remove photo</button></div>
+      <div class="form-row request-form-row">
+        <div class="request-form-field">
+          <label class="field-label" for="building">Building</label>
+          <div class="request-select-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M2 21h20M8 8h1m6 0h1M8 12h1m6 0h1M10 21v-4h4v4"/></svg>
+            <select id="building" name="building" class="form-select" required><option value="">Choose a location</option><% buildings.forEach((building) => { %><option value="<%= building %>" <%= values.building === building ? 'selected' : '' %>><%= building %></option><% }) %></select>
+          </div>
+        </div>
+        <div class="request-form-field">
+          <label class="field-label" for="room">Room or area <span class="optional-label">Optional</span></label>
+          <input id="room" name="room" type="text" class="form-control" placeholder="e.g. Room 204 or east entrance" value="<%= values.room || '' %>" maxlength="40">
+        </div>
       </div>
-      <div class="form-note"><span>Campus intelligence</span> Similar reports are grouped by location in Campus Pulse. Priority-based service targets are monitored in Campus SLA Watch.</div>
-      <div class="form-actions"><a href="/dashboard" class="btn btn-quiet">Cancel</a><button type="submit" class="btn btn-primary">Submit campus request <span aria-hidden="true">→</span></button></div>
+      <div class="request-form-field request-description-field">
+        <label class="field-label" for="description">Tell us what’s going on</label>
+        <textarea id="description" name="description" class="form-control" rows="5" placeholder="What did you notice? When did it start? Is there anything else that would help our team?" minlength="20" maxlength="2000" aria-describedby="description-count" required><%= values.description || '' %></textarea>
+        <small id="description-count" class="description-counter" aria-live="polite"></small>
+      </div>
+      <div class="request-upload-field">
+        <label class="field-label" for="report_image">Area photo <span class="optional-label">Optional</span></label>
+        <div id="report-image-dropzone" class="image-dropzone">
+          <input id="report_image" name="report_image" type="file" class="image-upload" accept="image/jpeg,image/png,image/webp" aria-label="Choose an area photo to upload" aria-describedby="report-image-instructions">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M16 21V5m0 0-6 6m6-6 6 6M6 19v7h20v-7"/></svg>
+          </span>
+          <span class="upload-copy"><strong>Drag and drop a photo here</strong><span>or <span class="upload-browse">browse files</span></span></span>
+          <small id="report-image-instructions">JPEG, PNG, or WebP · Maximum file size 5 MB</small>
+        </div>
+        <small id="report-image-status" class="upload-status" aria-live="polite"></small>
+        <div id="report-image-preview" class="report-image-preview" hidden>
+          <img id="report-image-preview-image" alt="Preview of selected area photo">
+          <div><span id="report-image-name"></span><button id="remove-report-image" type="button" class="btn btn-quiet">Remove photo</button></div>
+        </div>
+      </div>
+      <div class="form-note request-form-note"><span>Campus intelligence</span> Similar reports are grouped by location in Campus Pulse. Priority-based service targets are monitored in Campus SLA Watch.</div>
+      <div class="form-actions request-form-actions"><a href="/dashboard" class="btn btn-quiet">Cancel</a><button type="submit" class="btn btn-primary">Submit campus request <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12m-5-5 5 5-5 5"/></svg></button></div>
     </form>
   </section>
 </main>
@@ -44,6 +94,8 @@
   const reportImagePreview = document.getElementById('report-image-preview');
   const reportImagePreviewImage = document.getElementById('report-image-preview-image');
   const reportImageName = document.getElementById('report-image-name');
+  const reportImageDropzone = document.getElementById('report-image-dropzone');
+  const reportImageStatus = document.getElementById('report-image-status');
   let previewUrl = null;
   const clearReportImagePreview = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -51,6 +103,7 @@
     reportImageField.value = '';
     reportImagePreviewImage.removeAttribute('src');
     reportImagePreview.hidden = true;
+    reportImageStatus.textContent = '';
   };
 
   reportImageField.addEventListener('change', () => {
@@ -59,12 +112,45 @@
     const file = reportImageField.files[0];
     if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       reportImagePreview.hidden = true;
+      reportImagePreviewImage.removeAttribute('src');
+      reportImageName.textContent = '';
+      reportImageStatus.textContent = file ? 'Choose a JPEG, PNG, or WebP image.' : '';
       return;
     }
     previewUrl = URL.createObjectURL(file);
     reportImagePreviewImage.src = previewUrl;
     reportImageName.textContent = file.name;
     reportImagePreview.hidden = false;
+    reportImageStatus.textContent = '';
+  });
+  ['dragenter', 'dragover'].forEach((eventName) => {
+    reportImageDropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      reportImageDropzone.classList.add('is-dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach((eventName) => {
+    reportImageDropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      reportImageDropzone.classList.remove('is-dragover');
+    });
+  });
+  reportImageDropzone.addEventListener('drop', (event) => {
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      clearReportImagePreview();
+      reportImageStatus.textContent = 'Choose a JPEG, PNG, or WebP image.';
+      return;
+    }
+    if (typeof DataTransfer === 'undefined') {
+      reportImageStatus.textContent = 'Use browse files to select your photo.';
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    reportImageField.files = transfer.files;
+    reportImageField.dispatchEvent(new Event('change', { bubbles: true }));
   });
   document.getElementById('remove-report-image').addEventListener('click', clearReportImagePreview);
   window.addEventListener('pagehide', () => {

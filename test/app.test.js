@@ -260,6 +260,9 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
   assert.match(await invalidStudentProfileEmail.text(), /@my\.edu\.ph/);
   const campusRequestForm = await visitor('/requests/new');
   const campusRequestHtml = await campusRequestForm.text();
+  assert.match(campusRequestHtml, /class="request-form-hero"/);
+  assert.match(campusRequestHtml, /Back to Dashboard/);
+  assert.match(campusRequestHtml, /id="report-image-dropzone"[^>]*class="image-dropzone"/);
   assert.match(campusRequestHtml, /id="description-count"[^>]*aria-live="polite"/);
   assert.match(campusRequestHtml, /id="report-image-preview"/);
   assert.match(campusRequestHtml, /id="remove-report-image"/);
