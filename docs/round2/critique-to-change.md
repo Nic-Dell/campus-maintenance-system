@@ -1,0 +1,4 @@
+| Critique | Raised in Round 1 | Issue | What changed | Evidence |
+| --- | --- | --- | --- | --- |
+| UNI-01 | `setTechnicianCategories()` deletes and inserts without a transaction in `models/accounts.js` | #14 | Not changed: refactoring the pool queries before code freeze carries regression risk | Known issues, README |
+| UNI-02 | `README.md:35` says administrators can change request statuses, conflicting with `FR-08`, `UC-05`, `routes/maintenance.js`, and `TC-09` | #15 | Updated `README.md` so status updates are staff/assigned-technician only and administrators are read-only | Commit on `main` (updated README) |
