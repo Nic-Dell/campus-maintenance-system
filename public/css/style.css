@@ -592,8 +592,15 @@ textarea.form-control { min-height: 108px; resize: vertical; line-height: 1.55; 
   padding: 52px 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(350px, 440px);
-  align-items: center;
+  align-items:start;
   gap: clamp(32px, 7vw, 90px);
+}
+
+@media (min-width: 761px) {
+  .auth-story {
+    position: sticky;
+    top: 24px;
+  }
 }
 .page-content:has(.auth-layout) { background: linear-gradient(120deg, #e9eff5 0%, #f5f7fa 62%); }
 .auth-layout { color: var(--ink); }
