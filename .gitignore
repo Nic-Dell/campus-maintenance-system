@@ -9,3 +9,6 @@
 *.sqlite-shm
 *.sqlite-wal
 npm-debug.log*
+gitleaks.exe
+
+gitleaks-report.json
