@@ -32,7 +32,7 @@ Repository: [Nic-Dell/campus-maintenance-system](https://github.com/Nic-Dell/cam
 - Secure password hashing, server-side sessions, private request ownership, admin verification, and specialty-scoped technician access.
 - Validated campus requests with categories, CSPC locations, room/area, priority, and description, with a live description counter and optional area-photo preview.
 - Automatic category-matched technician assignment balances active workload among administrator-verified technicians. Urgent and high-priority requests appear first in technician queues; when no eligible technician is available, a qualified technician can claim the unassigned request.
-- Technician request acceptance and assignment, with status changes limited to the assigned technician or an administrator and a reporter-visible note required for every status change.
+- Technician request acceptance and assignment, with status updates restricted to assigned technician/staff accounts (administrators are read-only) and a reporter-visible note required on every status change.
 - User profiles with private profile photos; technicians can add, change, and remove their specialties.
 - Optional issue-area photos and required technical-team before/after photos at work start and completion. Private images are authenticated and limited to JPEG, PNG, or WebP files of 5 MB each.
 - Persistent MySQL/MariaDB storage, searchable/filterable request queues, summary counts, and request history.
@@ -314,6 +314,10 @@ The course requires visible, genuine collaboration: feature branches, task issue
 ## AI assistance disclosure
 
 AI assistance was used to help implement and document this project. The student team remains responsible for understanding, testing, reviewing, and defending all submitted code and for accurately documenting each member's contribution.
+
+## Known issues
+
+Technician category updates (`#14` / `UNI-01`):** Updating technician categories runs separate delete and insert operations without a database transaction, so an interrupted or failed insert may leave partial or inconsistent category assignments; deferred to avoid introducing regressions before review.
 
 ## License
 
