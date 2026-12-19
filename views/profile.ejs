@@ -1,36 +1,201 @@
 <%- include('partials/header') %>
-<main class="page-wrap narrow-page">
+<%
+  const roleLabel = user.role === 'staff'
+    ? 'Technician'
+    : user.role === 'faculty'
+      ? 'Instructor / Faculty'
+      : user.role === 'admin'
+        ? 'Administrator'
+        : 'Student';
+  const accountStatus = user.verification_status || 'Accepted';
+  const initials = (user.full_name || '')
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+%>
+<main class="page-wrap profile-page">
   <% if (notice) { %><div class="alert alert-<%= notice.type %>"><%= notice.message %></div><% } %>
-  <a href="/dashboard" class="back-link">← <span>Back to overview</span></a>
-  <section class="form-heading"><span class="eyebrow">ACCOUNT SETTINGS</span><h1>Your profile</h1><p>Review your campus account information and update your profile photo.</p></section>
-  <section class="form-card profile-card">
-    <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
-    <div class="profile-summary">
-      <% if (user.profile_image) { %><img class="profile-photo" src="/profile/image" alt="Profile photo for <%= user.full_name %>"><% } else { %><div class="profile-photo profile-photo-placeholder"><%= user.full_name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase() %></div><% } %>
-      <div><strong><%= user.full_name %></strong><span><%= user.role === 'staff' ? 'Technical team' : user.role === 'faculty' ? 'Instructor / faculty member' : user.role === 'admin' ? 'Administrator' : 'Student' %></span></div>
+  <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+  <a href="/dashboard" class="back-link profile-back-link">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17"/></svg>
+    <span>Back to Dashboard</span>
+  </a>
+
+  <section class="profile-hero" aria-labelledby="profile-title">
+    <div class="profile-hero-main">
+      <div class="profile-avatar-large" id="profile-avatar-large">
+        <% if (user.profile_image) { %>
+          <img id="profile-preview" src="/profile/image" alt="Profile photo for <%= user.full_name %>">
+          <div id="profile-placeholder" class="profile-avatar-placeholder" hidden><%= initials %></div>
+        <% } else { %>
+          <img id="profile-preview" alt="" hidden>
+          <div id="profile-placeholder" class="profile-avatar-placeholder"><%= initials %></div>
+        <% } %>
+      </div>
+      <div class="profile-identity">
+        <span class="eyebrow">ACCOUNT SETTINGS</span>
+        <h1 id="profile-title"><%= user.full_name %></h1>
+        <div class="profile-badges">
+          <span class="role-badge"><%= roleLabel %></span>
+          <% if (user.role !== 'admin') { %>
+            <span class="account-status account-status-<%= accountStatus.toLowerCase().replace(/\s+/g, '-') %>"><span aria-hidden="true"></span><%= accountStatus %> account</span>
+          <% } %>
+        </div>
+      </div>
     </div>
-    <dl class="profile-details">
-      <div><dt>Campus ID</dt><dd><%= user.unique_id || 'Not on file' %></dd></div>
-      <div><dt>Verification</dt><dd><span class="verification-status verification-<%= user.verification_status.toLowerCase() %>"><%= user.verification_status %></span></dd></div>
-    </dl>
-    <form action="/profile" method="POST" enctype="multipart/form-data">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label class="field-label" for="full_name">Full name</label>
-      <input id="full_name" name="full_name" type="text" class="form-control" value="<%= values.full_name || '' %>" minlength="2" maxlength="80" autocomplete="name" required>
-      <label class="field-label mt-3" for="email">Email address</label>
-      <input id="email" name="email" type="email" class="form-control" value="<%= values.email || '' %>" maxlength="254" autocomplete="email" pattern="<%= user.role === 'staff' ? '[^@\\s]+@[gG][mM][aA][iI][lL]\\.[cC][oO][m]' : ['student', 'faculty'].includes(user.role) ? '[^@\\s]+@[mM][yY]\\.[eE][dD][uU]\\.[pP][hH]' : '' %>" required>
-      <% if (['student', 'faculty'].includes(user.role)) { %><small class="profile-help">Use your @my.edu.ph email address.</small><% } else if (user.role === 'staff') { %><small class="profile-help">Use your @gmail.com email address.</small><% } %>
-      <label class="field-label mt-3" for="profile_image">Profile photo <span class="optional-label">Optional · JPEG, PNG, or WebP · max 5 MB</span></label>
-      <input id="profile_image" name="profile_image" type="file" class="form-control image-upload" accept="image/jpeg,image/png,image/webp">
-      <% if (user.role === 'staff') { %>
+    <div class="profile-hero-note">
+      <span>UniFix Profile</span>
+      <small>Your campus account information</small>
+    </div>
+  </section>
+
+  <section class="profile-info-grid<%= user.role === 'admin' ? ' profile-info-grid-admin' : '' %>" aria-label="Account overview">
+    <article class="profile-info-card">
+      <span class="profile-info-icon" aria-hidden="true">ID</span>
+      <div><span>Campus ID</span><strong><%= user.unique_id || 'Not on file' %></strong></div>
+    </article>
+    <article class="profile-info-card">
+      <span class="profile-info-icon" aria-hidden="true">A</span>
+      <div><span>Account type</span><strong><%= roleLabel %></strong></div>
+    </article>
+    <% if (user.role !== 'admin') { %>
+      <article class="profile-info-card">
+        <span class="profile-info-icon" aria-hidden="true">✓</span>
+        <div><span>Account status</span><strong><%= accountStatus %></strong></div>
+      </article>
+    <% } %>
+  </section>
+
+  <form class="profile-card" action="/profile" method="POST" enctype="multipart/form-data" id="profile-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <section class="profile-content-card" aria-labelledby="personal-details-title">
+      <div class="profile-section-heading">
+        <div>
+          <span class="eyebrow">PERSONAL DETAILS</span>
+          <h2 id="personal-details-title">Profile information</h2>
+        </div>
+        <p>Keep your account details accurate and up to date.</p>
+      </div>
+
+      <div class="profile-fields-grid">
+        <div class="profile-field">
+          <label class="field-label" for="full_name">Full name</label>
+          <input id="full_name" name="full_name" type="text" class="form-control" value="<%= values.full_name || '' %>" minlength="2" maxlength="80" autocomplete="name" required>
+        </div>
+        <div class="profile-field">
+          <label class="field-label" for="email">Email address</label>
+          <input id="email" name="email" type="email" class="form-control" data-role="<%= user.role %>" value="<%= values.email || '' %>" maxlength="254" autocomplete="email"
+            pattern="<%= user.role === 'staff' ? '[^@\\s]+@[gG][mM][aA][iI][lL]\\.[cC][oO][m]' : ['student', 'faculty'].includes(user.role) ? '[^@\\s]+@[mM][yY]\\.[eE][dD][uU]\\.[pP][hH]' : user.role === 'admin' ? '[^@\\s]+@(my\\.edu\\.ph|my\\.cspc\\.edu\\.ph)' : '[^@\\s]+@[^@\\s]+\\.[^@\\s]+' %>"
+            title="<%= user.role === 'admin' ? 'Use an email ending in @my.edu.ph or @my.cspc.edu.ph.' : 'Enter a valid email address.' %>"
+            required>
+          <% if (['student', 'faculty'].includes(user.role)) { %><small class="profile-help">Use your @my.edu.ph email address.</small><% } else if (user.role === 'staff') { %><small class="profile-help">Use your @gmail.com email address.</small><% } else if (user.role === 'admin') { %><small class="profile-help">Use @my.edu.ph or @my.cspc.edu.ph for your administrator email.</small><% } %>
+        </div>
+      </div>
+
+      <div class="profile-photo-section">
+        <div class="profile-photo-copy">
+          <span class="field-label">Profile photo</span>
+          <p>JPEG, PNG, or WebP · Maximum 5 MB</p>
+        </div>
+        <label class="profile-upload" for="profile_image">
+          <span class="profile-upload-icon" aria-hidden="true">↑</span>
+          <span><strong>Choose a photo</strong><small id="profile-file-name">or select a file from your device</small></span>
+        </label>
+        <input id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/webp">
+      </div>
+    </section>
+
+    <% if (user.role === 'staff') { %>
+      <section class="profile-content-card technician-card" aria-labelledby="specialties-title">
+        <div class="profile-section-heading">
+          <div>
+            <span class="eyebrow">WORK ASSIGNMENT</span>
+            <h2 id="specialties-title">Maintenance specialties</h2>
+          </div>
+          <p>Only requests in selected categories will appear in your queue.</p>
+        </div>
         <fieldset class="specialty-fieldset">
-          <legend class="field-label">Maintenance specialties</legend>
-          <p class="profile-help">Only requests in your selected categories will appear in your queue. Update these selections any time.</p>
+          <legend class="visually-hidden">Maintenance specialties</legend>
           <div class="category-check-grid"><% categories.forEach((category) => { %><label><input type="checkbox" name="categories" value="<%= category %>" <%= selectedCategories.includes(category) ? 'checked' : '' %>><span><%= category %></span></label><% }) %></div>
         </fieldset>
-      <% } %>
-      <div class="form-actions"><button type="submit" class="btn btn-primary">Save profile</button></div>
-    </form>
-  </section>
+      </section>
+    <% } %>
+
+    <div class="profile-form-actions">
+      <a class="btn btn-secondary" href="/dashboard">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
 </main>
+
+<script>
+  (function () {
+    var emailInput = document.getElementById('email');
+    var profileForm = document.getElementById('profile-form');
+    if (emailInput) {
+      var validateEmail = function () {
+        var value = emailInput.value.trim().toLowerCase();
+        var role = emailInput.dataset.role;
+        emailInput.setCustomValidity('');
+
+        if (!value) return;
+        if (!emailInput.checkValidity()) {
+          emailInput.setCustomValidity('Enter a valid email address.');
+          return;
+        }
+        if ((role === 'student' || role === 'faculty') && !value.endsWith('@my.edu.ph')) {
+          emailInput.setCustomValidity('Use an email address ending in @my.edu.ph.');
+        } else if (role === 'staff' && !value.endsWith('@gmail.com')) {
+          emailInput.setCustomValidity('Use an email address ending in @gmail.com.');
+        } else if (role === 'admin' && !value.endsWith('@my.edu.ph') && !value.endsWith('@my.cspc.edu.ph')) {
+          emailInput.setCustomValidity('Use an email address ending in @my.edu.ph or @my.cspc.edu.ph.');
+        }
+      };
+      emailInput.addEventListener('input', validateEmail);
+      emailInput.addEventListener('blur', validateEmail);
+      if (profileForm) {
+        profileForm.addEventListener('submit', function (event) {
+          validateEmail();
+          if (!emailInput.checkValidity()) {
+            event.preventDefault();
+            emailInput.reportValidity();
+          }
+        });
+      }
+    }
+
+    var input = document.getElementById('profile_image');
+    var preview = document.getElementById('profile-preview');
+    var placeholder = document.getElementById('profile-placeholder');
+    var fileName = document.getElementById('profile-file-name');
+    var objectUrl = null;
+    if (!input || !preview || !placeholder) return;
+
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        alert('The profile photo must be 5 MB or smaller.');
+        input.value = '';
+        return;
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        alert('Choose a JPEG, PNG, or WebP image.');
+        input.value = '';
+        return;
+      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      preview.src = objectUrl;
+      preview.hidden = false;
+      placeholder.hidden = true;
+      if (fileName) fileName.textContent = file.name;
+    });
+  }());
+</script>
 <%- include('partials/footer') %>
