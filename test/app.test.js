@@ -190,6 +190,24 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     email: 'operations@campus.test',
     password: 'TestAdminPassword2026!'
   }));
+  const adminProfilePage = await staff('/profile');
+  assert.equal(adminProfilePage.status, 200);
+  const adminProfileHtml = await adminProfilePage.text();
+  assert.doesNotMatch(adminProfileHtml, /Account status/);
+  assert.doesNotMatch(adminProfileHtml, /Accepted account/);
+  assert.doesNotMatch(adminProfileHtml, /Verification Status/);
+  const invalidAdminProfileUpdate = await staff('/profile', multipart({
+    full_name: 'Campus Administrator',
+    email: 'admin@gmail.com'
+  }));
+  assert.equal(invalidAdminProfileUpdate.status, 400);
+  assert.match(await invalidAdminProfileUpdate.text(), /@my\.cspc\.edu\.ph/);
+  const adminProfileUpdate = await staff('/profile', multipart({
+    full_name: 'Campus Administrator',
+    email: 'admin@my.cspc.edu.ph'
+  }));
+  assert.equal(adminProfileUpdate.status, 302);
+  assert.ok(await db.get('SELECT id FROM users WHERE email = ? AND role = ?', ['admin@my.cspc.edu.ph', 'admin']));
   const verificationPage = await staff('/admin/verifications');
   assert.equal(verificationPage.status, 200);
   const verificationHtml = await verificationPage.text();
@@ -211,7 +229,7 @@ test('accounts, request privacy, staff workflow, and Campus Pulse work end to en
     assert.match(adminOverviewHtml, new RegExp(`name="period" value="${period}"`));
   }
   const studentId = (await db.get('SELECT id FROM users WHERE email = ?', ['avery@my.edu.ph'])).id;
-  const adminId = (await db.get('SELECT id FROM users WHERE email = ?', ['operations@campus.test'])).id;
+  const adminId = (await db.get("SELECT id FROM users WHERE role = 'admin'")).id;
   const adminChangeAttempt = await staff(`/admin/verifications/${adminId}`, form({
     status: 'Rejected'
   }));

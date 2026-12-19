@@ -1,7 +1,11 @@
 function isValidEmailForRole(email, role) {
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
-  if (['student', 'faculty'].includes(role)) return email.endsWith('@my.edu.ph');
-  if (role === 'staff') return email.endsWith('@gmail.com');
+  const normalizedEmail = email.toLowerCase();
+  if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return false;
+  if (['student', 'faculty'].includes(role)) return normalizedEmail.endsWith('@my.edu.ph');
+  if (role === 'staff') return normalizedEmail.endsWith('@gmail.com');
+  if (role === 'admin') {
+    return normalizedEmail.endsWith('@my.edu.ph') || normalizedEmail.endsWith('@my.cspc.edu.ph');
+  }
   return true;
 }
 

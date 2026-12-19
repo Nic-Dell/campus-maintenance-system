@@ -79,10 +79,13 @@ exports.postProfile = async (req, res) => {
     return fail('Enter a name between 2 and 80 characters using letters, spaces, apostrophes, periods, or hyphens.');
   }
   if (!isValidEmailForRole(values.email, req.session.user.role)) {
-    const emailDomain = req.session.user.role === 'staff' ? 'gmail.com' : 'my.edu.ph';
-    const emailMessage = ['student', 'faculty', 'staff'].includes(req.session.user.role)
-      ? `Use an email address ending in @${emailDomain}.`
-      : 'Enter a valid campus email address.';
+    const emailMessage = req.session.user.role === 'staff'
+      ? 'Use an email address ending in @gmail.com.'
+      : ['student', 'faculty'].includes(req.session.user.role)
+        ? 'Use an email address ending in @my.edu.ph.'
+        : req.session.user.role === 'admin'
+          ? 'Use an email address ending in @my.edu.ph or @my.cspc.edu.ph.'
+          : 'Enter a valid campus email address.';
     return fail(emailMessage);
   }
   if (selectedCategories.some((category) => !maintenance.CATEGORIES.includes(category))) {
