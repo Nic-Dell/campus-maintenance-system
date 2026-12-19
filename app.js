@@ -63,6 +63,7 @@ app.use((req, res, next) => {
   res.locals.currentPage = req.path === '/requests/new'
     ? 'new-request'
     : req.path === '/profile' ? 'profile'
+      : req.path === '/admin/users' ? 'admin-users'
       : req.path === '/technician/performance' ? 'technician-performance' : '';
   delete req.session.notice;
   if (req.method === 'POST' && !req.is('multipart/form-data')) {

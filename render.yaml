@@ -17,7 +17,7 @@ services:
       - key: DB_AUTO_CREATE_DATABASE
         value: "false"
       - key: DB_SSL
-        value: "false"
+        value: "true"
       - key: DB_HOST
         sync: false
       - key: DB_PORT

@@ -29,7 +29,8 @@ module.exports = async function resetAndSeedTestDatabase() {
       [2, 's2@my.edu.ph', 'Marco Sample', '80000002', 'student'],
       [3, 'staff1@gmail.com', 'Liza Sample', '80000003', 'staff'],
       [4, 's3@my.edu.ph', 'Jun Sample', '80000004', 'student'],
-      [5, 'admin@campus.test', 'Test Administrator', '80000005', 'admin']
+      [5, 'admin@campus.test', 'Test Administrator', '80000005', 'admin'],
+      [6, 'faculty@my.edu.ph', 'Casey Instructor', '90000006', 'faculty']
     ];
     for (const [id, email, fullName, uniqueId, role] of users) {
       await db.run(

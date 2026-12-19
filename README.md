@@ -6,11 +6,11 @@ The documented users, stakeholders, requirements, and use cases are in [REQUIREM
 
 ## Live URL
 
-Not deployed yet. Render configuration is prepared in [render.yaml](render.yaml); the live HTTPS URL will be recorded after deployment and smoke testing.
+The deployed application is available at [https://campus-maintenance-system-t8im.onrender.com/login](https://campus-maintenance-system-t8im.onrender.com/login).
 
 ## Project description
 
-UniFix is a browser-based campus maintenance system. It helps campus community members submit and follow facilities requests, while verified technical staff accept requests in their specialties and document the work. The application uses server-side validation, role-based access, private image storage, and persistent MySQL/MariaDB records.
+UniFix is a browser-based campus maintenance system. It helps campus community members submit and follow facilities requests, while verified technical staff accept requests in their specialties and document the work. The application uses server-side validation, role-based access, private image storage, and persistent MySQL-compatible records (including TiDB).
 
 ## Assigned system
 
@@ -34,6 +34,7 @@ Repository: [Nic-Dell/campus-maintenance-system](https://github.com/Nic-Dell/cam
 - Automatic category-matched technician assignment balances active workload among administrator-verified technicians. Urgent and high-priority requests appear first in technician queues; when no eligible technician is available, a qualified technician can claim the unassigned request.
 - Technician request acceptance and assignment, with status updates restricted to assigned technician/staff accounts (administrators are read-only) and a reporter-visible note required on every status change.
 - User profiles with private profile photos; technicians can add, change, and remove their specialties.
+- Admin user directory with instructor, student, and technical-team filters, search, and permanent account deletion.
 - Optional issue-area photos and required technical-team before/after photos at work start and completion. Private images are authenticated and limited to JPEG, PNG, or WebP files of 5 MB each.
 - Persistent MySQL/MariaDB storage, searchable/filterable request queues, summary counts, and request history.
 - A formal, responsive interface with consistent navigation, readable request summaries, accessible forms, and keyboard-visible focus states across public and signed-in pages.
@@ -76,7 +77,7 @@ The request form offers the following campus locations:
 ## Technologies
 
 - Node.js, Express 5, EJS, HTML, CSS, and client/server-side JavaScript
-- MySQL/MariaDB via XAMPP or an external managed MySQL-compatible database, with a one-time SQLite import utility
+- MySQL/MariaDB via XAMPP or an external managed MySQL-compatible database such as TiDB, with a one-time SQLite import utility
 - SQLite (`sqlite3`) retained as an import source and for isolated workflow tests
 - Private local image storage in development or an S3-compatible object store in deployment
 - PDFKit for administrator PDF exports
@@ -111,8 +112,8 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQ
 | `PORT` | HTTP listener port | `3000` locally; Render supplies its port |
 | `SESSION_SECRET` | Signs session cookies | Generate a private random value; Render Blueprint generates it |
 | `DB_DRIVER` | Database adapter | `mysql` for app; isolated tests set `sqlite` |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection | Local XAMPP values; enter managed provider values in Render settings |
-| `DB_SSL` | Enables TLS for MySQL | `false` locally; set to `true` if the provider requires TLS |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL-compatible connection | Local XAMPP values; enter TiDB connection values in Render settings |
+| `DB_SSL` | Enables TLS for MySQL-compatible databases | `false` for local XAMPP; enable TLS for TiDB Cloud in Render |
 | `DB_AUTO_CREATE_DATABASE` | Creates the database before app tables | `true` locally; `false` for a provider-created database |
 | `IMAGE_STORAGE` | Image storage backend | `local` locally; `s3` in Render |
 | `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_REGION`, `OBJECT_STORAGE_ENDPOINT` | Private S3-compatible bucket configuration | Enter provider values in Render; endpoint may be blank for AWS S3 |
@@ -130,7 +131,7 @@ There are no shared or hard-coded test passwords. Create the initial administrat
 
 ## Database setup
 
-The application creates the `campus_maintenance` MySQL database, tables, and indexes on first start when `DB_AUTO_CREATE_DATABASE=true`. In a managed environment, create the database with its provider and set `DB_AUTO_CREATE_DATABASE=false`; the app still applies its own table creation and migrations at startup. The database user must have `CREATE`, `ALTER`, `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges. MySQL mode also creates a durable `sessions` table for persistent logins. Private development images are stored outside the public web directory by default; deployment uses a private S3-compatible bucket. On upgrade, student and faculty accounts are set to Accepted; existing technician verification statuses are retained, and new technician accounts begin Pending. Older technician accounts without a campus ID cannot be accepted; ask those people to register again with their campus ID. Keep `.env`, database backups, and uploaded photos private. See [schema documentation](docs/schema.md).
+The application creates the `campus_maintenance` MySQL-compatible database, tables, and indexes on first start when `DB_AUTO_CREATE_DATABASE=true`. In a managed environment such as TiDB Cloud, create the database with its provider and set `DB_AUTO_CREATE_DATABASE=false`; the app still applies its own table creation and migrations at startup. The database user must have `CREATE`, `ALTER`, `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges. Enable TLS when required by the provider (`DB_SSL=true` for TiDB Cloud). MySQL mode also creates a durable `sessions` table for persistent logins. Private development images are stored outside the public web directory by default; deployment uses a private S3-compatible bucket. On upgrade, student and faculty accounts are set to Accepted; existing technician verification statuses are retained, and new technician accounts begin Pending. Older technician accounts without a campus ID cannot be accepted; ask those people to register again with their campus ID. Keep `.env`, database backups, and uploaded photos private. See [schema documentation](docs/schema.md).
 
 ### Import the existing SQLite database once
 
@@ -180,25 +181,21 @@ The Vitest setup forces `DB_DRIVER=sqlite` and creates a uniquely named temporar
 | `POST /requests/:id/accept` | Eligible technician | Accept an open matching request |
 | `GET, POST /profile` | Accepted account | View and update profile |
 | `GET /admin/verifications`, `POST /admin/verifications/:id` | Admin | Review technical-team accounts |
+| `GET /admin/users`, `POST /admin/users/:id/delete` | Admin | Search/filter users and permanently delete non-admin accounts and their submitted request data |
 | `GET /admin/analytics`, `/admin/analytics/export.csv`, `/admin/analytics/export.pdf` | Admin | View and export analytics |
 | `POST /logout` | Signed-in account | End the session |
 
 ## Deployment on Render
 
-Deployment is not performed yet. The [Render Blueprint](render.yaml) describes a Singapore-region Node web service, `npm ci` build, `npm start` command, `/health` check, and disabled automatic deploys. It does not create external resources or deploy code.
+The app is deployed on Render and uses TiDB as its MySQL-compatible database. The live login page is [https://campus-maintenance-system-t8im.onrender.com/login](https://campus-maintenance-system-t8im.onrender.com/login). The [Render Blueprint](render.yaml) describes the Node web service, `npm ci` build, `npm start` command, `/health` check, and deployment environment settings.
 
-Render provides managed PostgreSQL, while this application currently uses MySQL. The Blueprint therefore expects a separately provisioned MySQL-compatible database reachable from Render and a private S3-compatible object-storage bucket. Choose and create these with providers you select, then enter their credentials only in the Render dashboard.
+For a new deployment, create a TiDB Cloud database and a private S3-compatible object-storage bucket first. In the Render service environment, set `DB_DRIVER=mysql`, enter TiDB's host, port, username, password, and database name in `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`, and enable `DB_SSL=true`. Keep `DB_AUTO_CREATE_DATABASE=false`; the app creates and migrates its tables in the provider-created database. Configure the `OBJECT_STORAGE_*` values for the private bucket, plus the initial administrator values. Do not put credentials in this README or commit them to Git. Render supplies the port and the Blueprint generates `SESSION_SECRET`.
 
-1. In Render, create a Blueprint from this repository and review the service settings before applying it.
-2. Provision an external MySQL-compatible database and private object-storage bucket in regions reachable from the Render service.
-3. In the Render service environment, provide all `DB_*` connection values, `OBJECT_STORAGE_*` bucket credentials, and initial admin values. Set `DB_SSL=true` if required by the database provider, and `OBJECT_STORAGE_FORCE_PATH_STYLE=true` only when required by the object store.
-4. Confirm the database already exists. The app creates and migrates its tables at startup; `DB_AUTO_CREATE_DATABASE=false` prevents it trying to create a database on the provider.
-5. Review the build command (`npm ci`), start command (`npm start`), runtime (Node 22 or newer), and health path (`/health`). Check logs before using the assigned HTTPS URL.
-6. Smoke-test public registration/login, request submission, technician status/evidence updates, admin verification, image retrieval, and logout using invented data. Record results and screenshots only after deployment.
+The app expects Node 22 or newer and uses `/health` for service health checks. After a code or configuration change, review Render logs and verify the deployed site, database connection, login, account workflows, image retrieval, and logout with authorized test accounts.
 
 To apply a schema change, review the DDL/migration logic in `config/db.js`, add a backwards-compatible migration there, and test it on an isolated database before deploying. Startup applies these migrations; do not make manual production schema edits without a backup and documented migration. Read service output under Render **Logs**. Roll back by selecting the previous successful deploy in the service's **Events/Deploys** page and choosing **Rollback**; assess database compatibility separately before rolling back code.
 
-See the [deployment record](docs/deployment/deployment-record.md), [smoke-test record](docs/deployment/smoke-test.md), [clean-clone test record](docs/deployment/clean-clone-test.md), and [turnover note](docs/deployment/turnover.md). The live URL, provider names, successful smoke checks, and backup details remain pending.
+See the [deployment record](docs/deployment/deployment-record.md), [smoke-test record](docs/deployment/smoke-test.md), [clean-clone test record](docs/deployment/clean-clone-test.md), and [turnover note](docs/deployment/turnover.md) for deployment notes and operational follow-up.
 
 ## User accounts
 
@@ -208,7 +205,7 @@ See the [deployment record](docs/deployment/deployment-record.md), [smoke-test r
 
 ## Administrator sign-in
 
-Open `http://localhost:3000/login` and use the administrator email and password configured in `.env` when the administrator account was first created. For a fresh installation, set `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID`, and `ADMIN_PASSWORD` in `.env`, then start the application; the bootstrap password must be at least 12 characters. After signing in, select **Admin verification** in the navigation.
+Open `http://localhost:3000/login` and use the administrator email and password configured in `.env` when the administrator account was first created. For a fresh installation, set `ADMIN_EMAIL`, `ADMIN_UNIQUE_ID`, and `ADMIN_PASSWORD` in `.env`, then start the application; the bootstrap password must be at least 12 characters. After signing in, select **User list** or **Admin verification** in the navigation.
 
 If an administrator account already exists, changing the bootstrap values does not change its stored password. Sign in with the existing account password; there is no password-reset screen yet. Keep `.env` private and out of Git.
 
@@ -307,7 +304,7 @@ The course requires visible, genuine collaboration: feature branches, task issue
 ## Known limitations
 
 - Email notifications, assignment scheduling, and multi-campus tenancy are not implemented.
-- A Render deployment needs an external MySQL-compatible provider and S3-compatible object store; the app does not migrate itself to Render PostgreSQL.
+- A Render deployment uses a separately provisioned TiDB Cloud database and S3-compatible object store; the app does not use Render PostgreSQL.
 - The campus location list reflects the supplied CSPC buildings; confirm current official building names and spelling with the institution.
 - Campus Pulse and Campus SLA Watch are transparent rule-based prioritization tools, not predictive analytics or emergency dispatch systems.
 
