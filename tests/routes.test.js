@@ -82,6 +82,73 @@ describe('maintenance routes', () => {
     expect(response.status).toBe(403);
   });
 
+  it('lets admins search and filter the user list without exposing administrator accounts', async () => {
+    const admin = await loginAs('admin@campus.test');
+    const allUsers = await admin.get('/admin/users');
+    expect(allUsers.status).toBe(200);
+    expect(allUsers.text).toContain('Ana Sample');
+    expect(allUsers.text).toContain('Casey Instructor');
+    expect(allUsers.text).not.toContain('action="/admin/users/5/delete"');
+
+    const instructors = await admin.get('/admin/users?role=instructor');
+    expect(instructors.status).toBe(200);
+    expect(instructors.text).toContain('Casey Instructor');
+    expect(instructors.text).not.toContain('Ana Sample');
+
+    const search = await admin.get('/admin/users?search=Marco');
+    expect(search.status).toBe(200);
+    expect(search.text).toContain('Marco Sample');
+    expect(search.text).not.toContain('Ana Sample');
+  });
+
+  it('permanently deletes a non-admin account and cleans up its dependent records', async () => {
+    const admin = await loginAs('admin@campus.test');
+    const user = await db.run(
+      `INSERT INTO users (full_name, email, unique_id, password, role, verification_status)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      ['Temporary Student', 'temporary@my.edu.ph', '90000007', 'unused', 'student', 'Accepted']
+    );
+    const requestRow = await db.run(
+      `INSERT INTO maintenance_requests
+        (id, title, category, building, room, priority, description, status, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [null, 'Temporary request', 'Plumbing', 'Administration Building', 'Room 102', 'Normal', 'Temporary test request.', 'Open', user.lastID]
+    );
+    await db.run(
+      'INSERT INTO request_updates (request_id, user_id, status, note) VALUES (?, ?, ?, ?)',
+      [requestRow.lastID, user.lastID, 'Open', 'Temporary test history.']
+    );
+    await db.run(
+      'UPDATE maintenance_requests SET assigned_to = ? WHERE id = ?',
+      [user.lastID, 12]
+    );
+    const csrfToken = await csrfFrom(admin, '/admin/users');
+    const response = await admin.post(`/admin/users/${user.lastID}/delete`).type('form').send({
+      _csrf: csrfToken
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('/admin/users');
+    expect(await db.get('SELECT id FROM users WHERE id = ?', [user.lastID])).toBeUndefined();
+    expect(await db.get('SELECT id FROM maintenance_requests WHERE id = ?', [requestRow.lastID])).toBeUndefined();
+    expect(await db.get('SELECT id FROM request_updates WHERE user_id = ?', [user.lastID])).toBeUndefined();
+    const retainedRequest = await db.get(
+      'SELECT id, assigned_to FROM maintenance_requests WHERE id = ?',
+      [12]
+    );
+    expect(retainedRequest).toMatchObject({ id: 12, assigned_to: null });
+  });
+
+  it('does not allow deleting administrator accounts', async () => {
+    const admin = await loginAs('admin@campus.test');
+    const csrfToken = await csrfFrom(admin, '/admin/users');
+    const response = await admin.post('/admin/users/5/delete').type('form').send({
+      _csrf: csrfToken
+    });
+    expect(response.status).toBe(404);
+    expect(await db.get('SELECT id FROM users WHERE id = ?', [5])).toBeDefined();
+  });
+
   it('rejects a state-changing POST without its session CSRF token', async () => {
     const student = await loginAs('s1@my.edu.ph');
     const response = await student.post('/requests').type('form').send(validRequest);

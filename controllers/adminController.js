@@ -1,8 +1,14 @@
 const db = require('../config/db');
 const analytics = require('../models/adminAnalytics');
 const PDFDocument = require('pdfkit');
+const { removeImages } = require('../middleware/imageUploads');
 
 const VERIFICATION_STATUSES = ['Verifying', 'Accepted', 'Rejected'];
+const USER_FILTERS = {
+  instructor: 'faculty',
+  student: 'student',
+  staff: 'staff'
+};
 
 exports.getVerifications = async (req, res) => {
   await db.ready;
@@ -62,6 +68,87 @@ exports.postVerification = async (req, res) => {
     message: `Account verification status is now ${status.toLowerCase()}.`
   };
   return res.redirect('/admin/verifications');
+};
+
+exports.getUsers = async (req, res) => {
+  await db.ready;
+  const filter = typeof req.query.role === 'string' && Object.hasOwn(USER_FILTERS, req.query.role)
+    ? req.query.role
+    : '';
+  const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+  const conditions = ["role != 'admin'"];
+  const params = [];
+  if (filter) {
+    conditions.push('role = ?');
+    params.push(USER_FILTERS[filter]);
+  }
+  if (search) {
+    conditions.push('(full_name LIKE ? OR email LIKE ? OR unique_id LIKE ?)');
+    const term = `%${search}%`;
+    params.push(term, term, term);
+  }
+  const users = await db.all(
+    `SELECT id, full_name, email, unique_id, role, verification_status, created_at
+     FROM users
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY created_at DESC, full_name`,
+    params
+  );
+  return res.render('admin-users', { title: 'User', users, filter, search });
+};
+
+exports.deleteUser = async (req, res) => {
+  const userId = typeof req.params.id === 'string' && /^\d+$/.test(req.params.id)
+    ? Number(req.params.id)
+    : 0;
+  if (!userId) {
+    return res.status(400).render('error', {
+      title: 'Invalid account',
+      message: 'Choose a valid user account to delete.'
+    });
+  }
+
+  await db.ready;
+  const removedImages = await db.transaction(async (tx) => {
+    const account = await tx.get(
+      "SELECT id, profile_image FROM users WHERE id = ? AND role != 'admin'",
+      [userId]
+    );
+    if (!account) return null;
+
+    const ownedRequests = await tx.all(
+      'SELECT id, report_image, before_image, after_image FROM maintenance_requests WHERE created_by = ?',
+      [userId]
+    );
+    const requestIds = ownedRequests.map((request) => request.id);
+    for (const requestId of requestIds) {
+      await tx.run('DELETE FROM request_updates WHERE request_id = ?', [requestId]);
+      await tx.run('DELETE FROM request_feedback WHERE request_id = ?', [requestId]);
+    }
+    await tx.run('DELETE FROM request_updates WHERE user_id = ?', [userId]);
+    await tx.run('DELETE FROM request_feedback WHERE user_id = ?', [userId]);
+    await tx.run('DELETE FROM maintenance_requests WHERE created_by = ?', [userId]);
+    await tx.run('UPDATE maintenance_requests SET assigned_to = NULL WHERE assigned_to = ?', [userId]);
+    await tx.run('DELETE FROM users WHERE id = ?', [userId]);
+
+    return [
+      account.profile_image,
+      ...ownedRequests.flatMap((request) => [
+        request.report_image,
+        request.before_image,
+        request.after_image
+      ])
+    ];
+  });
+  if (!removedImages) {
+    return res.status(404).render('error', {
+      title: 'Account not found',
+      message: 'That user account does not exist or cannot be deleted here.'
+    });
+  }
+  await removeImages(removedImages);
+  req.session.notice = { type: 'success', message: 'The user account was permanently deleted.' };
+  return res.redirect('/admin/users');
 };
 
 exports.getAnalytics = async (req, res) => {

@@ -1,0 +1,53 @@
+<%- include('partials/header') %>
+<main class="page-wrap">
+  <% if (notice) { %><div class="alert alert-<%= notice.type %>"><%= notice.message %></div><% } %>
+  <section class="welcome-row">
+    <div><span class="eyebrow">ADMINISTRATION</span><h1>User</h1><p>Search campus accounts and manage student, instructor, and technical team users.</p></div>
+    <a href="/dashboard" class="btn btn-filter">Back to overview</a>
+  </section>
+
+  <section class="requests-section">
+    <div class="section-heading"><div><span class="eyebrow">ACCOUNT DIRECTORY</span><h2>Campus accounts</h2></div><span class="user-result-count"><strong><%= users.length %></strong> matching accounts</span></div>
+    <form action="/admin/users" method="GET" class="user-search-form">
+      <label class="user-search-field">Search users
+        <input type="search" name="search" value="<%= search %>" placeholder="Name, email, or campus ID">
+      </label>
+      <label class="user-search-field">Filter by role
+        <select name="role">
+          <option value="" <%= filter === '' ? 'selected' : '' %>>All users</option>
+          <option value="instructor" <%= filter === 'instructor' ? 'selected' : '' %>>Instructor</option>
+          <option value="student" <%= filter === 'student' ? 'selected' : '' %>>Student</option>
+          <option value="staff" <%= filter === 'staff' ? 'selected' : '' %>>Technical team</option>
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">Search users</button>
+      <% if (filter || search) { %><a class="btn btn-filter user-clear-button" href="/admin/users">Clear filters</a><% } %>
+    </form>
+
+    <% if (users.length) { %>
+      <div class="user-list">
+        <% users.forEach((account) => { %>
+          <article class="user-list-row">
+            <span class="user-list-avatar" aria-hidden="true"><%= account.full_name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase() %></span>
+            <div class="user-list-account">
+              <strong><%= account.full_name %></strong>
+              <span><%= account.email %></span>
+              <small>Campus ID <b><%= account.unique_id || 'Not on file' %></b></small>
+            </div>
+            <div class="user-list-meta">
+              <span class="user-role-badge user-role-<%= account.role %>"><%= account.role === 'faculty' ? 'Instructor' : account.role === 'staff' ? 'Technical team' : 'Student' %></span>
+              <span class="verification-status verification-<%= account.verification_status.toLowerCase() %>"><%= account.verification_status %></span>
+            </div>
+            <form class="user-delete-form" action="/admin/users/<%= account.id %>/delete" method="POST" onsubmit="return confirm('Permanently delete this user, their submitted requests, feedback, and activity history? Any assignments to them will be cleared. This cannot be undone.');">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-reject user-delete-button" type="submit">Delete permanently</button>
+            </form>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="empty-state"><span class="empty-illustration">⌕</span><h3>No users found</h3><p>Try a different search or role filter.</p></div>
+    <% } %>
+  </section>
+</main>
+<%- include('partials/footer') %>

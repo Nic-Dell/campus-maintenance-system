@@ -20,6 +20,7 @@ fs.mkdirSync(path.dirname(databasePath), { recursive: true });
 
 let sqliteConnection;
 let mysqlPool;
+let sqliteOperationQueue = Promise.resolve();
 
 function normalizeSql(sql) {
   return sql
@@ -30,44 +31,91 @@ function normalizeSql(sql) {
     .replace(/datetime\('now'\)/gi, 'UTC_TIMESTAMP()');
 }
 
+function withSqliteLock(operation) {
+  const result = sqliteOperationQueue.then(operation, operation);
+  sqliteOperationQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+
+const runSqlite = (sql, params = []) => new Promise((resolve, reject) => {
+  sqliteConnection.run(sql, params, function onRun(err) {
+    if (err) return reject(err);
+    resolve({ lastID: this.lastID, changes: this.changes });
+  });
+});
+
+const getSqlite = (sql, params = []) => new Promise((resolve, reject) => {
+  sqliteConnection.get(sql, params, (err, row) => {
+    if (err) return reject(err);
+    resolve(row);
+  });
+});
+
+const allSqlite = (sql, params = []) => new Promise((resolve, reject) => {
+  sqliteConnection.all(sql, params, (err, rows) => {
+    if (err) return reject(err);
+    resolve(rows);
+  });
+});
+
 const run = async (sql, params = []) => {
-  if (driver === 'sqlite') {
-    return new Promise((resolve, reject) => {
-      sqliteConnection.run(sql, params, function onRun(err) {
-        if (err) return reject(err);
-        resolve({ lastID: this.lastID, changes: this.changes });
-      });
-    });
-  }
+  if (driver === 'sqlite') return withSqliteLock(() => runSqlite(sql, params));
   const [result] = await mysqlPool.execute(normalizeSql(sql), params);
   return { lastID: result.insertId, changes: result.affectedRows };
 };
 
 const get = async (sql, params = []) => {
-  if (driver === 'sqlite') {
-    return new Promise((resolve, reject) => {
-      sqliteConnection.get(sql, params, (err, row) => {
-        if (err) return reject(err);
-        resolve(row);
-      });
-    });
-  }
+  if (driver === 'sqlite') return withSqliteLock(() => getSqlite(sql, params));
   const [rows] = await mysqlPool.execute(normalizeSql(sql), params);
   return rows[0];
 };
 
 const all = async (sql, params = []) => {
-  if (driver === 'sqlite') {
-    return new Promise((resolve, reject) => {
-      sqliteConnection.all(sql, params, (err, rows) => {
-        if (err) return reject(err);
-        resolve(rows);
-      });
-    });
-  }
+  if (driver === 'sqlite') return withSqliteLock(() => allSqlite(sql, params));
   const [rows] = await mysqlPool.execute(normalizeSql(sql), params);
   return rows;
 };
+
+async function transaction(callback) {
+  if (driver === 'sqlite') {
+    return withSqliteLock(async () => {
+      await runSqlite('BEGIN IMMEDIATE');
+      try {
+        const result = await callback({ run: runSqlite, get: getSqlite, all: allSqlite });
+        await runSqlite('COMMIT');
+        return result;
+      } catch (err) {
+        await runSqlite('ROLLBACK');
+        throw err;
+      }
+    });
+  }
+
+  const connection = await mysqlPool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const execute = async (sql, params = []) => {
+      const [result] = await connection.execute(normalizeSql(sql), params);
+      return { lastID: result.insertId, changes: result.affectedRows };
+    };
+    const selectOne = async (sql, params = []) => {
+      const [rows] = await connection.execute(normalizeSql(sql), params);
+      return rows[0];
+    };
+    const selectAll = async (sql, params = []) => {
+      const [rows] = await connection.execute(normalizeSql(sql), params);
+      return rows;
+    };
+    const result = await callback({ run: execute, get: selectOne, all: selectAll });
+    await connection.commit();
+    return result;
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
 
 async function initializeMysql() {
   const configuredName = mysqlConfig.database;
@@ -414,6 +462,7 @@ module.exports = {
   all,
   get,
   run,
+  transaction,
   ready,
   close,
   driver,
